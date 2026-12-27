@@ -1,1015 +1,611 @@
 
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MILLSTORE | Inventory Management</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MILLSTORE</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{
- --bg:#090e16;--panel:#121c29;--panel2:#192637;--line:#29394d;
- --text:#edf5ff;--muted:#91a3b9;--cyan:#22d9ff;
- --green:#39d99b;--red:#ff6177;--yellow:#ffcc66;
-}
+:root{--bg:#08111d;--panel:#101d2d;--panel2:#16263a;--line:#263b52;--text:#edf5ff;--muted:#91a5bd;--cyan:#35d8ee;--green:#39d6a0;--red:#ff7185}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Segoe UI,Arial,sans-serif}
+body{margin:0;background:radial-gradient(ellipse at 80% -10%,#12314a,transparent 38%),var(--bg);color:var(--text);font:15px Segoe UI,Arial,sans-serif}
 button,input,select,textarea{font:inherit}
-button{cursor:pointer;border:0;border-radius:9px;padding:11px 15px;background:var(--cyan);color:#06131a;font-weight:750}
-button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
-button.danger{background:#492431;color:#ffbdc6}
-button:disabled{opacity:.5;cursor:not-allowed}
-input,select,textarea{width:100%;padding:12px;background:#0b1420;border:1px solid var(--line);border-radius:9px;color:var(--text);outline:none}
+button{border:0;border-radius:10px;padding:12px 17px;background:var(--cyan);color:#06202a;font-weight:800;cursor:pointer}
+button:disabled{opacity:.5}
+.secondary{background:var(--panel2);border:1px solid var(--line);color:var(--text)}
+input,select,textarea{width:100%;border:1px solid var(--line);background:#0a1726;color:var(--text);border-radius:10px;padding:13px;outline:none}
 input:focus,select:focus,textarea:focus{border-color:var(--cyan)}
 textarea{min-height:85px;resize:vertical}
-label{display:block;color:var(--muted);font-size:12px;margin:13px 0 6px}
-h1,h2,h3,p{margin-top:0}
-.muted{color:var(--muted)}
-.small{font-size:12px}
-.logo{font-size:23px;font-weight:950;letter-spacing:3px;color:var(--cyan)}
+label{display:block;color:var(--muted);font-size:12px;font-weight:700;margin:14px 0 7px}
+.muted{color:var(--muted)}.small{font-size:12px}
+.brand{font-size:23px;letter-spacing:3px;font-weight:950;color:var(--cyan)}
 #login{min-height:100vh;display:grid;place-items:center;padding:20px}
-.login-card{width:min(430px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:30px}
-#app{display:none;min-height:100vh}
-header{height:68px;padding:0 24px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;background:#0d1520;position:sticky;top:0;z-index:5}
-.header-right{display:flex;align-items:center;gap:12px}
-.layout{display:grid;grid-template-columns:225px 1fr;min-height:calc(100vh - 68px)}
-aside{background:#0e1722;border-right:1px solid var(--line);padding:18px 13px}
-.nav-label{font-size:10px;color:var(--muted);padding:13px 10px 7px;letter-spacing:1.5px}
-.nav{width:100%;text-align:left;background:transparent;color:var(--muted);margin:3px 0;font-weight:550}
-.nav.active,.nav:hover{background:var(--panel2);color:var(--cyan)}
-main{padding:28px;min-width:0;max-width:1550px;width:100%;margin:auto}
+.loginbox{width:min(430px,100%);padding:32px;background:var(--panel);border:1px solid var(--line);border-radius:22px}
+#app{display:none}
+header{height:72px;position:sticky;top:0;z-index:5;background:#091522ed;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 26px}
+.headright{display:flex;align-items:center;gap:12px}
+.shell{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:calc(100vh - 72px)}
+aside{padding:20px 13px;border-right:1px solid var(--line);background:#0b1725}
+.navtitle{padding:14px 11px 7px;color:#71869f;font-size:10px;letter-spacing:1.8px;font-weight:800}
+.nav{display:block;width:100%;text-align:left;margin:4px 0;background:transparent;color:var(--muted);font-weight:650}
+.nav.active,.nav:hover{background:#173047;color:var(--cyan)}
+main{padding:30px;max-width:1600px;width:100%;margin:auto;min-width:0}
 .page{display:none}.page.active{display:block}
-.page-head{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:22px;flex-wrap:wrap}
-.page-head h1{font-size:25px;margin:0}
-.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-bottom:22px}
-.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:19px}
-.card .muted{font-size:13px}
-.number{font-size:27px;font-weight:850;margin-top:10px}
-.panel{margin-bottom:18px}
-.panel h3{font-size:16px;margin-bottom:15px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+.pagehead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+.pagehead h1{font-size:27px;margin:0}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.card,.panel{background:linear-gradient(145deg,#132338,#0f1b2a);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:18px}
+.card .muted{font-size:12px}.metric{font-size:29px;font-weight:900;margin-top:10px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
 .wide{grid-column:1/-1}
-.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
-.table-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:13px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:17px}
+.totalbox{background:#0a1726;border:1px solid #27516a;border-radius:14px;padding:18px;margin-top:18px}
+.totalbox .metric{color:var(--cyan);font-size:34px}
+.tablewrap{overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
 th,td{text-align:left;padding:13px 12px;border-bottom:1px solid var(--line)}
-th{color:var(--muted);font-weight:650}
-.empty{text-align:center;color:var(--muted);padding:30px}
-.tag{display:inline-block;border-radius:20px;padding:5px 9px;font-size:11px;background:#163a36;color:var(--green)}
-.tag.low{background:#482331;color:#ffb8c2}
-.tag.in{background:#163a36;color:var(--green)}
-.tag.out{background:#482331;color:#ffb8c2}
-.status{margin-top:13px;font-size:13px;color:var(--muted);min-height:18px}
-.toolbar{display:flex;gap:10px;margin-bottom:15px;flex-wrap:wrap}
-.toolbar input{max-width:350px}
-#toast{position:fixed;bottom:20px;right:20px;background:var(--panel2);border:1px solid var(--line);padding:14px 18px;border-radius:10px;display:none;z-index:20;max-width:90vw}
-.hint{font-size:12px;color:var(--muted);line-height:1.6;margin-top:8px}
-.form-title{color:var(--cyan);font-size:14px;margin-bottom:10px}
-@media(max-width:850px){
- .layout{grid-template-columns:1fr}
- aside{display:flex;overflow-x:auto;padding:9px;border-right:0;border-bottom:1px solid var(--line)}
- .nav-label{display:none}
- .nav{white-space:nowrap;width:auto;margin:0 3px;padding:10px}
- .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
- main{padding:18px}
+th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.7px}
+.status{min-height:18px;color:var(--muted);font-size:13px;margin-top:12px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.toolbar input{max-width:340px}
+.empty{text-align:center;padding:30px;color:var(--muted)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pill{border:1px solid var(--line);border-radius:30px;padding:7px 11px;color:var(--muted);font-size:12px}
+.hint{color:var(--muted);font-size:12px;line-height:1.6}
+#toast{display:none;position:fixed;right:20px;bottom:20px;z-index:20;background:#183047;border:1px solid #37617c;padding:14px 18px;border-radius:12px}
+@media(max-width:900px){
+.shell{grid-template-columns:1fr}
+aside{display:flex;overflow:auto;border-right:0;border-bottom:1px solid var(--line);padding:8px}
+.navtitle{display:none}.nav{white-space:nowrap;width:auto;margin:0 3px}
+.cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+main{padding:20px}
 }
-@media(max-width:520px){
- header{padding:0 13px}
- .logo{font-size:19px}
- main{padding:14px}
- .cards{gap:9px}
- .card{padding:13px}
- .number{font-size:22px}
- .grid2,.form-grid{grid-template-columns:1fr}
- .wide{grid-column:auto}
- .page-head h1{font-size:21px}
- #userLabel{display:none}
+@media(max-width:560px){
+header{padding:0 14px}.brand{font-size:18px}
+main{padding:14px}.cards{gap:8px}.card{padding:13px}
+.metric{font-size:23px}.formgrid,.split{grid-template-columns:1fr}
+.wide{grid-column:auto}.pagehead h1{font-size:22px}
+#userLabel{display:none}
+}
+@media print{
+body{background:white;color:#111}
+header,aside,.no-print,#login{display:none!important}
+#app,.shell,main,.page{display:block!important;background:white;color:#111;padding:0;margin:0;max-width:none}
+.page:not(.active){display:none!important}
+.panel,.card{background:white;color:#111;border:1px solid #bbb;break-inside:avoid}
+.muted,.hint,th{color:#444}
+table{color:#111}
+th,td{border-bottom:1px solid #ccc}
 }
 </style>
 </head>
 <body>
 
 <section id="login">
- <div class="login-card">
-  <div class="logo">MILLSTORE</div>
-  <p class="muted" style="margin-top:8px">Mill Inventory Management System</p>
-  <h2 style="margin-top:28px">Welcome back</h2>
-  <label>Email</label>
-  <input id="email" type="email" placeholder="Your email" autocomplete="username">
-  <label>Password</label>
-  <input id="password" type="password" placeholder="Your password" autocomplete="current-password">
-  <button id="loginBtn" style="width:100%;margin-top:20px" onclick="login()">Sign in</button>
-  <div id="loginStatus" class="status"></div>
- </div>
+<div class="loginbox">
+<div class="brand">MILLSTORE</div>
+<p class="muted">Mill inventory and department tracking</p>
+<h2>Sign in</h2>
+<label>Email</label>
+<input id="email" type="email" placeholder="Your email">
+<label>Password</label>
+<input id="password" type="password" placeholder="Your password">
+<button id="loginBtn" style="width:100%;margin-top:20px" onclick="login()">Sign in</button>
+<div id="loginStatus" class="status"></div>
+</div>
 </section>
 
 <div id="app">
 <header>
- <div class="logo">MILLSTORE</div>
- <div class="header-right">
-  <span id="userLabel" class="muted small"></span>
-  <button class="secondary" onclick="logout()">Logout</button>
- </div>
+<div class="brand">MILLSTORE</div>
+<div class="headright">
+<span id="userLabel" class="muted small"></span>
+<button class="secondary" onclick="logout()">Log out</button>
+</div>
 </header>
 
-<div class="layout">
+<div class="shell">
 <aside>
- <div class="nav-label">WORKSPACE</div>
- <button class="nav active" data-page="dashboard">▦ Dashboard</button>
- <button class="nav" data-page="items">▤ Items</button>
- <button class="nav" data-page="stockin">↓ Stock In</button>
- <button class="nav" data-page="stockout">↑ Stock Out</button>
- <button class="nav" data-page="history">◷ History</button>
- <button class="nav" data-page="reports">▥ Reports</button>
- <div class="nav-label">MANAGEMENT</div>
- <button class="nav" data-page="categories">▧ Categories</button>
- <button class="nav" data-page="departments">⌂ Departments</button>
+<div class="navtitle">WORKSPACE</div>
+<button class="nav active" data-page="dashboard">◫ Dashboard</button>
+<button class="nav" data-page="stockin">↓ Stock In</button>
+<button class="nav" data-page="stockout">↑ Stock Out</button>
+<button class="nav" data-page="inventory">▤ Inventory</button>
+<button class="nav" data-page="departments">⌂ Departments</button>
+<button class="nav" data-page="usage">▥ Department Usage & Cost</button>
+<button class="nav" data-page="monthly">▦ Monthly Reports</button>
 </aside>
 
 <main>
 
 <section class="page active" id="page-dashboard">
- <div class="page-head">
-  <h1>Dashboard</h1>
-  <span class="muted small" id="today"></span>
- </div>
- <div class="cards">
-  <div class="card"><div class="muted">Total items</div><div class="number" id="totalItems">0</div></div>
-  <div class="card"><div class="muted">Stock units</div><div class="number" id="totalStock">0</div></div>
-  <div class="card"><div class="muted">Low stock items</div><div class="number" id="lowItems">0</div></div>
-  <div class="card"><div class="muted">Transactions</div><div class="number" id="totalTransactions">0</div></div>
- </div>
- <div class="grid2">
-  <div class="panel"><h3>Low stock alerts</h3><div id="lowList" class="muted small">Loading...</div></div>
-  <div class="panel"><h3>Recent activity</h3><div id="recentList" class="muted small">Loading...</div></div>
- </div>
- <div class="panel">
-  <h3>System information</h3>
-  <p class="muted small">Your access level: <strong id="roleLabel"></strong></p>
-  <p class="hint">Use Stock In when new material arrives. Use Stock Out whenever material is issued to a department or employee. Every movement is saved in the transaction history.</p>
- </div>
-</section>
-
-<section class="page" id="page-items">
- <div class="page-head">
-  <h1>Item management</h1>
-  <button onclick="showItemForm()">+ Add item</button>
- </div>
- <div class="panel" id="itemForm" style="display:none">
-  <h3 id="itemFormTitle">New item</h3>
-  <div class="form-grid">
-   <div><label>Item code *</label><input id="itemCode" placeholder="e.g. ELE-001"></div>
-   <div><label>Item name *</label><input id="itemName" placeholder="Item name"></div>
-   <div><label>Category</label><select id="itemCategory"></select></div>
-   <div><label>Unit</label>
-    <select id="itemUnit">
-     <option>pcs</option><option>kg</option><option>litre</option>
-     <option>meter</option><option>bag</option><option>box</option>
-     <option>roll</option><option>set</option><option>pair</option>
-    </select>
-   </div>
-   <div><label>Reorder level</label><input id="itemReorder" type="number" min="0" step="0.001" value="0"></div>
-   <div class="wide"><label>Description</label><textarea id="itemDescription" placeholder="Item specifications and details"></textarea></div>
-  </div>
-  <div class="actions">
-   <button onclick="saveItem()">Save item</button>
-   <button class="secondary" onclick="hideItemForm()">Cancel</button>
-  </div>
-  <div id="itemStatus" class="status"></div>
- </div>
- <div class="panel">
-  <div class="toolbar">
-   <input id="itemSearch" placeholder="Search code or item..." oninput="renderItems()">
-  </div>
-  <div class="table-wrap">
-   <table>
-    <thead><tr><th>Code</th><th>Item</th><th>Category</th><th>Unit</th><th>Stock</th><th>Reorder</th><th>Status</th><th>Action</th></tr></thead>
-    <tbody id="itemsTable"></tbody>
-   </table>
-  </div>
- </div>
+<div class="pagehead">
+<div><h1>Dashboard</h1><p class="muted small">A clear view of store activity.</p></div>
+<span class="pill" id="today"></span>
+</div>
+<div class="cards">
+<div class="card"><div class="muted">Inventory items</div><div class="metric" id="mItems">0</div></div>
+<div class="card"><div class="muted">Units in stock</div><div class="metric" id="mStock">0</div></div>
+<div class="card"><div class="muted">Stock received</div><div class="metric" id="mIn">0</div></div>
+<div class="card"><div class="muted">Stock issued</div><div class="metric" id="mOut">0</div></div>
+</div>
+<div class="split">
+<div class="panel"><h3>Latest stock receipts</h3><div id="latestIn" class="muted small">Loading…</div></div>
+<div class="panel"><h3>Latest department issues</h3><div id="latestOut" class="muted small">Loading…</div></div>
+</div>
 </section>
 
 <section class="page" id="page-stockin">
- <div class="page-head"><h1>Stock In</h1></div>
- <div class="panel" style="max-width:850px">
-  <div class="form-title">RECEIVE NEW MATERIAL</div>
-  <p class="muted small">Record purchases and newly received stock.</p>
-  <div class="form-grid">
-   <div class="wide"><label>Item *</label><select id="inItem"></select></div>
-   <div><label>Quantity received *</label><input id="inQuantity" type="number" min="0.001" step="0.001" placeholder="Quantity"></div>
-   <div><label>Unit purchase price *</label><input id="inPrice" type="number" min="0" step="0.01" placeholder="Price per unit"></div>
-   <div><label>Supplier name</label><input id="inSupplier" placeholder="Supplier / company"></div>
-   <div><label>Invoice number</label><input id="inInvoice" placeholder="Invoice / bill number"></div>
-   <div><label>Received by</label><input id="inReceivedBy" placeholder="Employee name"></div>
-   <div><label>Reference</label><input id="inReference" placeholder="Purchase reference"></div>
-   <div class="wide"><label>Description</label><textarea id="inDescription" placeholder="Material details, condition, purchase information..."></textarea></div>
-  </div>
-  <div class="panel" style="background:#0c1723;margin-top:16px;margin-bottom:0">
-   <div class="muted small">PURCHASE TOTAL</div>
-   <div class="number" id="purchaseTotal">0.00</div>
-   <div class="hint">Quantity × unit purchase price</div>
-  </div>
-  <div class="actions"><button id="stockInBtn" onclick="recordStockIn()">Save Stock In</button></div>
-  <div id="inStatus" class="status"></div>
- </div>
+<div class="pagehead"><div><h1>Stock In</h1><p class="muted small">Record every bill as a separate receipt.</p></div></div>
+<div class="panel" style="max-width:900px">
+<h3>New purchase / material received</h3>
+<div class="formgrid">
+<div><label>Bill / Invoice number *</label><input id="inInvoice" placeholder="Enter bill or invoice number"></div>
+<div><label>Item name *</label><input id="inItemName" list="itemNames" placeholder="Type item name"></div>
+<div><label>Quantity *</label><input id="inQuantity" type="number" min="0.001" step="0.001" placeholder="Enter quantity"></div>
+<div><label>Unit purchase price *</label><input id="inPrice" type="number" min="0" step="0.01" placeholder="Price per unit"></div>
+<div><label>Supplier</label><input id="inSupplier" placeholder="Supplier name"></div>
+<div class="wide"><label>Description</label><textarea id="inDescription" placeholder="Describe the received material..."></textarea></div>
+</div>
+<datalist id="itemNames"></datalist>
+<div class="totalbox">
+<div class="muted small" style="font-weight:800;letter-spacing:1px">PURCHASE TOTAL</div>
+<div class="metric" id="purchaseTotal">0.00</div>
+<div class="hint">Quantity × unit purchase price</div>
+</div>
+<div class="actions"><button id="stockInBtn" onclick="recordStockIn()">Save Stock In</button></div>
+<div id="inStatus" class="status"></div>
+<p class="hint">Each receipt gets its own date and time. Repeated item names are combined in the inventory balance, while each purchase stays separate in history.</p>
+</div>
 </section>
 
 <section class="page" id="page-stockout">
- <div class="page-head"><h1>Stock Out</h1></div>
- <div class="panel" style="max-width:850px">
-  <div class="form-title">ISSUE MATERIAL</div>
-  <p class="muted small">Record material taken from the store by a department or employee.</p>
-  <div class="form-grid">
-   <div class="wide"><label>Item *</label><select id="outItem"></select></div>
-   <div><label>Quantity issued *</label><input id="outQuantity" type="number" min="0.001" step="0.001" placeholder="Quantity"></div>
-   <div><label>Receiving department *</label><select id="outDepartment"></select></div>
-   <div><label>Person taking material *</label><input id="outPerson" placeholder="Employee name"></div>
-   <div><label>Purpose</label><input id="outPurpose" placeholder="Why is material needed?"></div>
-   <div><label>Reference</label><input id="outReference" placeholder="Issue slip / reference"></div>
-   <div class="wide"><label>Description / notes</label><textarea id="outDescription" placeholder="Describe the material issue..."></textarea></div>
-  </div>
-  <div class="actions"><button id="stockOutBtn" onclick="recordStockOut()">Save Stock Out</button></div>
-  <div id="outStatus" class="status"></div>
-  <p class="hint">The system checks available stock before issuing material. It will reject an issue that would make stock negative.</p>
- </div>
+<div class="pagehead"><div><h1>Stock Out</h1><p class="muted small">Record material taken from the store.</p></div></div>
+<div class="panel" style="max-width:900px">
+<h3>Issue material</h3>
+<div class="formgrid">
+<div><label>Item name *</label><input id="outItemName" list="itemNames" placeholder="Type item name"></div>
+<div><label>Quantity taken *</label><input id="outQuantity" type="number" min="0.001" step="0.001" placeholder="Enter quantity"></div>
+<div><label>Department taking material *</label><select id="outDepartment"></select></div>
+<div><label>Person taking material *</label><input id="outPerson" placeholder="Employee name"></div>
+<div class="wide"><label>Description</label><textarea id="outDescription" placeholder="What was taken / where will it be used?"></textarea></div>
+</div>
+<div class="actions"><button id="stockOutBtn" onclick="recordStockOut()">Save Stock Out</button></div>
+<div id="outStatus" class="status"></div>
+<p class="hint">Type an existing inventory item. The system checks its available stock before saving.</p>
+</div>
 </section>
 
-<section class="page" id="page-history">
- <div class="page-head"><h1>Transaction history</h1></div>
- <div class="panel">
-  <div class="toolbar">
-   <input id="historySearch" placeholder="Search item, department, person..." oninput="renderHistory()">
-   <select id="historyType" onchange="renderHistory()" style="max-width:180px">
-    <option value="">All movements</option><option value="IN">Stock In</option><option value="OUT">Stock Out</option>
-   </select>
-  </div>
-  <div class="table-wrap">
-   <table>
-    <thead><tr><th>Date</th><th>Item</th><th>Type</th><th>Qty</th><th>Department</th><th>Supplier / Person</th><th>Unit price</th><th>Total</th><th>Reference</th><th>Description</th><th>Received by</th></tr></thead>
-    <tbody id="historyTable"></tbody>
-   </table>
-  </div>
- </div>
-</section>
-
-<section class="page" id="page-reports">
- <div class="page-head">
-  <h1>Stock report</h1>
-  <button onclick="exportCSV()">Export CSV</button>
- </div>
- <div class="cards">
-  <div class="card"><div class="muted">Purchase value recorded</div><div class="number" id="purchaseValue">0</div></div>
-  <div class="card"><div class="muted">Stock received</div><div class="number" id="receivedUnits">0</div></div>
-  <div class="card"><div class="muted">Stock issued</div><div class="number" id="issuedUnits">0</div></div>
-  <div class="card"><div class="muted">Departments</div><div class="number" id="departmentCount">0</div></div>
- </div>
- <div class="panel">
-  <h3>Current stock</h3>
-  <div class="table-wrap">
-   <table><thead><tr><th>Code</th><th>Item</th><th>Category</th><th>Unit</th><th>Current stock</th><th>Reorder level</th><th>Status</th></tr></thead><tbody id="reportTable"></tbody></table>
-  </div>
- </div>
- <div class="panel">
-  <h3>Department-wise issued material</h3>
-  <div class="table-wrap">
-   <table><thead><tr><th>Department</th><th>Number of issues</th><th>Total quantity issued</th></tr></thead><tbody id="departmentReport"></tbody></table>
-  </div>
- </div>
-</section>
-
-<section class="page" id="page-categories">
- <div class="page-head"><h1>Categories</h1></div>
- <div class="panel" style="max-width:750px">
-  <label>New category name</label>
-  <input id="categoryName" placeholder="e.g. Electrical">
-  <div class="actions"><button onclick="addCategory()">Add category</button></div>
-  <div id="categoryStatus" class="status"></div>
-  <div id="categoryList" style="margin-top:20px"></div>
- </div>
+<section class="page" id="page-inventory">
+<div class="pagehead"><div><h1>Inventory</h1><p class="muted small">Current combined stock balances.</p></div></div>
+<div class="panel">
+<div class="toolbar"><input id="inventorySearch" placeholder="Search item…" oninput="renderInventory()"></div>
+<div class="tablewrap">
+<table><thead><tr><th>Item</th><th>Unit</th><th>Available quantity</th><th>Average purchase cost</th><th>Stock value</th></tr></thead>
+<tbody id="inventoryRows"></tbody></table>
+</div>
+</div>
 </section>
 
 <section class="page" id="page-departments">
- <div class="page-head"><h1>Departments</h1></div>
- <div class="panel" style="max-width:750px">
-  <label>New department name</label>
-  <input id="departmentName" placeholder="e.g. Spinning">
-  <div class="actions"><button onclick="addDepartment()">Add department</button></div>
-  <div id="departmentStatus" class="status"></div>
-  <div id="departmentList" style="margin-top:20px"></div>
- </div>
+<div class="pagehead"><div><h1>Departments</h1><p class="muted small">Manage departments receiving store material.</p></div></div>
+<div class="panel" style="max-width:760px">
+<label>Department name</label><input id="departmentName" placeholder="e.g. Spinning">
+<div class="actions"><button onclick="addDepartment()">Add department</button></div>
+<div id="departmentStatus" class="status"></div>
+<div id="departmentList" style="margin-top:16px"></div>
+</div>
+</section>
+
+<section class="page" id="page-usage">
+<div class="pagehead">
+<div><h1>Department Usage & Cost</h1><p class="muted small">See what each department took and the estimated cost.</p></div>
+<button class="secondary no-print" onclick="printUsage()">Print usage report</button>
+</div>
+<div id="usageContent"></div>
+</section>
+
+<section class="page" id="page-monthly">
+<div class="pagehead">
+<div><h1>Monthly Reports</h1><p class="muted small">Purchases, issues and department costs.</p></div>
+<button class="no-print" onclick="printMonthly()">Save / Print PDF</button>
+</div>
+<div class="panel no-print">
+<label>Select month</label><input id="reportMonth" type="month">
+<div class="hint">Choose a month, then select “Save as PDF” in your browser's print window.</div>
+</div>
+<div id="monthlyReport"></div>
 </section>
 
 </main>
 </div>
 </div>
-
 <div id="toast"></div>
 
 <script>
 "use strict";
 
-/* SUPABASE CONFIGURATION */
-const SUPABASE_URL = "https://cqxhxuugzotslfhmpyqf.supabase.co";
-const SUPABASE_KEY = "sb_publishable_wUAIJdgeqywAC_aL889J9A_pAzoAKk1";
-
-if (!window.supabase || typeof window.supabase.createClient !== "function") {
- document.getElementById("loginStatus").textContent =
-  "Supabase library did not load. Refresh the page or check your internet connection.";
- throw new Error("Supabase JS library unavailable");
-}
-
-const db = window.supabase.createClient(
- SUPABASE_URL,
- SUPABASE_KEY,
- {
-  auth:{
-   autoRefreshToken:true,
-   persistSession:true,
-   detectSessionInUrl:true
-  },
-  global:{
-   headers:{apikey:SUPABASE_KEY}
-  }
- }
-);
-
-let currentUser=null;
-let currentRole="viewer";
-let items=[];
-let balances=[];
-let categories=[];
-let departments=[];
-let transactions=[];
-let editingItem=null;
-
-const $ = id => document.getElementById(id);
-
-const safe = value => String(value ?? "").replace(/[&<>"']/g,c=>({
- "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-}[c]));
-
-const number = value => Number(value||0).toLocaleString(undefined,{
- maximumFractionDigits:3
+const SUPABASE_URL="https://cqxhxuugzotslfhmpyqf.supabase.co";
+const SUPABASE_KEY="sb_publishable_wUAIJdgeqywAC_aL889J9A_pAzoAKk1";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
+ auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true},
+ global:{headers:{apikey:SUPABASE_KEY}}
 });
 
-const money = value => Number(value||0).toLocaleString(undefined,{
- minimumFractionDigits:2,maximumFractionDigits:2
-});
+const $=id=>document.getElementById(id);
+const safe=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const n=v=>Number(v||0).toLocaleString(undefined,{maximumFractionDigits:3});
+const cash=v=>Number(v||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const dt=v=>v?new Date(v).toLocaleString():"—";
 
-const dateText = value => value ? new Date(value).toLocaleString() : "—";
+let user=null,role="viewer",items=[],departments=[],balances=[],transactions=[],avgCosts={};
 
-function toast(message){
- $("toast").textContent=message;
+function toast(s){
+ $("toast").textContent=s;
  $("toast").style.display="block";
  clearTimeout(window.toastTimer);
  window.toastTimer=setTimeout(()=>$("toast").style.display="none",4000);
 }
-
-function setStatus(id,message){
- $(id).textContent=message;
-}
-
-function canManage(){
- return ["admin","store_manager"].includes(currentRole);
-}
-
-function canMoveStock(){
- return ["admin","store_manager","store_operator"].includes(currentRole);
-}
-
-/* AUTHENTICATION */
+function status(id,s){$(id).textContent=s;}
+function canMove(){return ["admin","store_manager","store_operator"].includes(role);}
+function canManage(){return ["admin","store_manager"].includes(role);}
 
 async function login(){
- const email=$("email").value.trim();
- const password=$("password").value;
- if(!email||!password){
-  setStatus("loginStatus","Enter your email and password.");
-  return;
- }
-
+ let email=$("email").value.trim(),password=$("password").value;
+ if(!email||!password)return status("loginStatus","Enter email and password.");
  $("loginBtn").disabled=true;
- setStatus("loginStatus","Connecting to MILLSTORE...");
-
+ status("loginStatus","Signing in…");
  try{
-  const {data,error}=await db.auth.signInWithPassword({email,password});
-  if(error) throw error;
-  await startApp(data.user);
- }catch(error){
-  setStatus("loginStatus",error.message||"Unable to sign in.");
- }finally{
-  $("loginBtn").disabled=false;
- }
+  let r=await db.auth.signInWithPassword({email,password});
+  if(r.error)throw r.error;
+  await startApp(r.data.user);
+ }catch(e){status("loginStatus",e.message);}
+ finally{$("loginBtn").disabled=false;}
 }
+async function logout(){await db.auth.signOut();location.reload();}
 
-async function logout(){
- await db.auth.signOut();
- location.reload();
-}
-
-async function startApp(user){
- currentUser=user;
-
+async function startApp(u){
+ user=u;
  try{
-  const {data:profile,error}=await db
-   .from("profiles")
-   .select("role,full_name")
-   .eq("id",user.id)
-   .single();
-
-  if(error) throw error;
-  if(!profile) throw new Error("User profile not found.");
-
-  currentRole=profile.role||"viewer";
-
-  $("userLabel").textContent=
-   (profile.full_name||user.email)+" · "+currentRole.replace("_"," ");
-
-  $("roleLabel").textContent=currentRole.replace("_"," ");
+  let r=await db.from("profiles").select("role,full_name").eq("id",u.id).single();
+  if(r.error)throw r.error;
+  role=r.data.role||"viewer";
+  $("userLabel").textContent=(r.data.full_name||u.email)+" · "+role.replace("_"," ");
   $("login").style.display="none";
   $("app").style.display="block";
   $("today").textContent=new Date().toLocaleDateString();
-
+  let now=new Date();
+  $("reportMonth").value=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
   await loadAll();
- }catch(error){
+ }catch(e){
   $("app").style.display="none";
   $("login").style.display="grid";
-  setStatus("loginStatus","Profile / database error: "+error.message);
+  status("loginStatus","Profile/database error: "+e.message);
   await db.auth.signOut();
  }
 }
 
-/* LOAD DATABASE */
+async function fetchAllTransactions(){
+ let all=[],from=0,step=1000;
+ while(true){
+  let r=await db.from("stock_transactions")
+   .select("*,items(id,name,item_code,unit),departments(id,name)")
+   .order("created_at",{ascending:false}).range(from,from+step-1);
+  if(r.error)throw r.error;
+  all=all.concat(r.data||[]);
+  if(!r.data||r.data.length<step)break;
+  from+=step;
+ }
+ return all;
+}
 
 async function loadAll(){
- toast("Loading inventory...");
-
- const results=await Promise.all([
-  db.from("items").select("*").order("name"),
-  db.from("categories").select("*").order("name"),
-  db.from("departments").select("*").order("name"),
-  db.from("stock_balances").select("*").order("name"),
-  db.from("stock_transactions")
-   .select("*,items(name,item_code,unit),departments(name)")
-   .order("created_at",{ascending:false})
-   .limit(1000)
- ]);
-
- const labels=["Items","Categories","Departments","Stock balances","Transactions"];
-
- for(let i=0;i<results.length;i++){
-  if(results[i].error){
-   toast(labels[i]+": "+results[i].error.message);
-   console.error(labels[i],results[i].error);
-   return;
-  }
- }
-
- items=results[0].data||[];
- categories=results[1].data||[];
- departments=results[2].data||[];
- balances=results[3].data||[];
- transactions=results[4].data||[];
-
- refreshUI();
+ try{
+  let rs=await Promise.all([
+   db.from("items").select("*").order("name"),
+   db.from("departments").select("*").order("name"),
+   db.from("stock_balances").select("*").order("name")
+  ]);
+  for(let r of rs)if(r.error)throw r.error;
+  items=rs[0].data||[];
+  departments=rs[1].data||[];
+  balances=rs[2].data||[];
+  transactions=await fetchAllTransactions();
+  calculateAverageCosts();
+  fillUI();
+ }catch(e){toast("Could not load data: "+e.message);console.error(e);}
 }
 
-function refreshUI(){
- const low=balances.filter(x=>
-  x.is_active && Number(x.current_stock)<=Number(x.reorder_level)
- );
-
- $("totalItems").textContent=items.filter(x=>x.is_active).length;
- $("totalStock").textContent=number(
-  balances.reduce((sum,x)=>sum+Number(x.current_stock||0),0)
- );
- $("lowItems").textContent=low.length;
- $("totalTransactions").textContent=transactions.length;
-
- $("lowList").innerHTML=low.length
-  ?low.map(x=>`<p>${safe(x.name)} <span class="tag low">${number(x.current_stock)} ${safe(x.unit)}</span></p>`).join("")
-  :"No low-stock items.";
-
- $("recentList").innerHTML=transactions.slice(0,7).map(t=>
-  `<p>${safe(t.items?.name||"Item")} · <span class="tag ${t.movement_type==="IN"?"in":"out"}">${t.movement_type}</span> ${number(t.quantity)}</p>`
- ).join("")||"No transactions yet.";
-
- renderItems();
- renderHistory();
- renderReport();
- renderCategories();
- renderDepartments();
- fillSelects();
- updateReports();
+function calculateAverageCosts(){
+ avgCosts={};
+ let sums={};
+ transactions.filter(t=>t.movement_type==="IN").forEach(t=>{
+  let id=t.item_id;
+  if(!sums[id])sums[id]={qty:0,value:0};
+  let qty=Number(t.quantity||0),price=Number(t.unit_price||0);
+  sums[id].qty+=qty;
+  sums[id].value+=qty*price;
+ });
+ Object.keys(sums).forEach(id=>{
+  avgCosts[id]=sums[id].qty?sums[id].value/sums[id].qty:0;
+ });
 }
 
-/* SELECTS */
+function fillUI(){
+ $("itemNames").innerHTML=items.filter(i=>i.is_active!==false)
+  .map(i=>'<option value="'+safe(i.name)+'"></option>').join("");
 
-function fillSelects(){
- const categoryOptions='<option value="">No category</option>'+
-  categories.map(c=>`<option value="${c.id}">${safe(c.name)}</option>`).join("");
+ $("outDepartment").innerHTML='<option value="">Choose department</option>'+
+  departments.map(d=>'<option value="'+d.id+'">'+safe(d.name)+'</option>').join("");
 
- $("itemCategory").innerHTML=categoryOptions;
+ $("mItems").textContent=items.filter(i=>i.is_active!==false).length;
+ $("mStock").textContent=n(balances.reduce((a,b)=>a+Number(b.current_stock||0),0));
+ $("mIn").textContent=n(transactions.filter(t=>t.movement_type==="IN").reduce((a,t)=>a+Number(t.quantity),0));
+ $("mOut").textContent=n(transactions.filter(t=>t.movement_type==="OUT").reduce((a,t)=>a+Number(t.quantity),0));
 
- const itemOptions='<option value="">Select item</option>'+
-  items.filter(i=>i.is_active).map(i=>
-   `<option value="${i.id}">${safe(i.item_code)} — ${safe(i.name)}</option>`
-  ).join("");
+ $("latestIn").innerHTML=transactions.filter(t=>t.movement_type==="IN").slice(0,6).map(t=>
+  '<p><b>'+safe(t.items?.name||"Item")+'</b> · '+n(t.quantity)+' · '+safe(t.supplier_name||"Supplier not entered")+
+  '<br><span class="muted">'+dt(t.created_at)+'</span></p>'
+ ).join("")||"No receipts yet.";
 
- $("inItem").innerHTML=itemOptions;
- $("outItem").innerHTML=itemOptions;
+ $("latestOut").innerHTML=transactions.filter(t=>t.movement_type==="OUT").slice(0,6).map(t=>
+  '<p><b>'+safe(t.items?.name||"Item")+'</b> · '+n(t.quantity)+' · '+safe(t.departments?.name||"")+
+  '<br><span class="muted">'+dt(t.created_at)+'</span></p>'
+ ).join("")||"No issues yet.";
 
- const deptOptions='<option value="">Select department</option>'+
-  departments.map(d=>`<option value="${d.id}">${safe(d.name)}</option>`).join("");
-
- $("outDepartment").innerHTML=deptOptions;
+ renderInventory();renderDepartments();renderUsage();renderMonthly();
 }
 
-/* ITEMS */
-
-function renderItems(){
- const q=($("itemSearch").value||"").toLowerCase();
-
- const rows=balances.filter(x=>
-  x.is_active &&
-  (
-   String(x.name||"").toLowerCase().includes(q)||
-   String(x.item_code||"").toLowerCase().includes(q)
-  )
- );
-
- $("itemsTable").innerHTML=rows.map(x=>`
-  <tr>
-   <td>${safe(x.item_code)}</td>
-   <td>${safe(x.name)}</td>
-   <td>${safe(categories.find(c=>c.id===x.category_id)?.name||"—")}</td>
-   <td>${safe(x.unit)}</td>
-   <td>${number(x.current_stock)}</td>
-   <td>${number(x.reorder_level)}</td>
-   <td>${Number(x.current_stock)<=Number(x.reorder_level)
-    ?'<span class="tag low">Low stock</span>'
-    :'<span class="tag">Available</span>'}</td>
-   <td><button class="secondary" onclick="showItemForm('${x.id}')">Edit</button></td>
-  </tr>
- `).join("")||'<tr><td colspan="8" class="empty">No items found</td></tr>';
+function findItemByName(name){
+ let q=name.trim().toLocaleLowerCase();
+ return items.find(i=>i.is_active!==false&&String(i.name).trim().toLocaleLowerCase()===q);
 }
 
-function showItemForm(id=null){
- if(!canManage()){
-  toast("Only administrators and store managers can manage items.");
-  return;
- }
-
- editingItem=id?items.find(x=>x.id===id):null;
-
- $("itemFormTitle").textContent=editingItem?"Edit item":"New item";
- $("itemCode").value=editingItem?.item_code||"";
- $("itemName").value=editingItem?.name||"";
- $("itemCategory").value=editingItem?.category_id||"";
- $("itemUnit").value=editingItem?.unit||"pcs";
- $("itemReorder").value=editingItem?.reorder_level||0;
- $("itemDescription").value=editingItem?.description||"";
- $("itemCode").disabled=!!editingItem;
- $("itemForm").style.display="block";
- $("itemForm").scrollIntoView({behavior:"smooth"});
+function calculateTotal(){
+ $("purchaseTotal").textContent=cash(Number($("inQuantity").value||0)*Number($("inPrice").value||0));
 }
-
-function hideItemForm(){
- $("itemForm").style.display="none";
- editingItem=null;
- $("itemCode").disabled=false;
-}
-
-async function saveItem(){
- if(!canManage()) return toast("Permission denied.");
-
- const code=$("itemCode").value.trim();
- const name=$("itemName").value.trim();
- const reorder=Number($("itemReorder").value);
-
- if(!code||!name||!Number.isFinite(reorder)||reorder<0){
-  setStatus("itemStatus","Enter a valid item code, name and reorder level.");
-  return;
- }
-
- const payload={
-  item_code:code,
-  name,
-  category_id:$("itemCategory").value||null,
-  unit:$("itemUnit").value,
-  reorder_level:reorder,
-  description:$("itemDescription").value.trim()
- };
-
- setStatus("itemStatus","Saving item...");
-
- const result=editingItem
-  ?await db.from("items").update(payload).eq("id",editingItem.id)
-  :await db.from("items").insert(payload);
-
- if(result.error){
-  setStatus("itemStatus",result.error.message);
-  return;
- }
-
- toast("Item saved successfully.");
- hideItemForm();
- await loadAll();
-}
-
-/* STOCK IN */
-
-function calculatePurchaseTotal(){
- const qty=Number($("inQuantity").value||0);
- const price=Number($("inPrice").value||0);
- $("purchaseTotal").textContent=money(qty*price);
-}
-
-$("inQuantity").addEventListener("input",calculatePurchaseTotal);
-$("inPrice").addEventListener("input",calculatePurchaseTotal);
+$("inQuantity").addEventListener("input",calculateTotal);
+$("inPrice").addEventListener("input",calculateTotal);
 
 async function recordStockIn(){
- if(!canMoveStock()) return toast("You do not have permission to change stock.");
+ if(!canMove())return toast("You do not have permission to receive stock.");
 
- const itemId=$("inItem").value;
- const quantity=Number($("inQuantity").value);
- const price=Number($("inPrice").value);
- const supplier=$("inSupplier").value.trim();
- const invoice=$("inInvoice").value.trim();
- const receivedBy=$("inReceivedBy").value.trim();
- const reference=$("inReference").value.trim();
- const description=$("inDescription").value.trim();
+ let invoice=$("inInvoice").value.trim();
+ let name=$("inItemName").value.trim();
+ let qty=Number($("inQuantity").value);
+ let price=Number($("inPrice").value);
+ let supplier=$("inSupplier").value.trim();
+ let desc=$("inDescription").value.trim();
 
- if(!itemId||!Number.isFinite(quantity)||quantity<=0){
-  setStatus("inStatus","Select an item and enter a valid quantity.");
-  return;
- }
-
- if(!Number.isFinite(price)||price<0){
-  setStatus("inStatus","Enter a valid unit purchase price.");
-  return;
- }
+ if(!invoice||!name||!Number.isFinite(qty)||qty<=0||!Number.isFinite(price)||price<0)
+  return status("inStatus","Enter bill/invoice, item name, valid quantity and unit purchase price.");
 
  $("stockInBtn").disabled=true;
- setStatus("inStatus","Saving stock receipt...");
+ status("inStatus","Saving receipt…");
 
  try{
-  const {error}=await db.rpc("record_stock_movement",{
-   p_item_id:itemId,
+  let item=findItemByName(name);
+
+  if(!item){
+   let code="MS-"+Date.now()+"-"+Math.floor(Math.random()*1000);
+   let ir=await db.from("items").insert({
+    item_code:code,name:name,unit:"pcs",reorder_level:0,description:desc||null
+   }).select().single();
+   if(ir.error)throw ir.error;
+   item=ir.data;
+   items.push(item);
+  }
+
+  let r=await db.rpc("record_stock_movement",{
+   p_item_id:item.id,
    p_movement_type:"IN",
-   p_quantity:quantity,
+   p_quantity:qty,
    p_department_id:null,
-   p_reference:reference||invoice||null,
-   p_notes:description||null,
+   p_reference:invoice,
+   p_notes:desc||null,
    p_supplier_name:supplier||null,
-   p_invoice_number:invoice||null,
+   p_invoice_number:invoice,
    p_unit_price:price,
    p_issued_to:null,
    p_purpose:null,
-   p_description:description||null,
-   p_received_by:receivedBy||null
+   p_description:desc||null,
+   p_received_by:null
   });
+  if(r.error)throw r.error;
 
-  if(error) throw error;
-
-  ["inQuantity","inPrice","inSupplier","inInvoice","inReceivedBy","inReference","inDescription"].forEach(id=>$(id).value="");
-  calculatePurchaseTotal();
-  setStatus("inStatus","Stock received successfully.");
+  $("inInvoice").value="";
+  $("inItemName").value="";
+  $("inQuantity").value="";
+  $("inPrice").value="";
+  $("inSupplier").value="";
+  $("inDescription").value="";
+  calculateTotal();
+  status("inStatus","Receipt saved. Date and time recorded automatically.");
   toast("Stock In saved.");
   await loadAll();
- }catch(error){
-  setStatus("inStatus",error.message||"Unable to save stock.");
- }finally{
-  $("stockInBtn").disabled=false;
- }
+ }catch(e){status("inStatus",e.message||"Unable to save receipt.");}
+ finally{$("stockInBtn").disabled=false;}
 }
 
-/* STOCK OUT */
-
 async function recordStockOut(){
- if(!canMoveStock()) return toast("You do not have permission to change stock.");
+ if(!canMove())return toast("You do not have permission to issue stock.");
 
- const itemId=$("outItem").value;
- const quantity=Number($("outQuantity").value);
- const departmentId=$("outDepartment").value;
- const person=$("outPerson").value.trim();
- const purpose=$("outPurpose").value.trim();
- const reference=$("outReference").value.trim();
- const description=$("outDescription").value.trim();
+ let name=$("outItemName").value.trim();
+ let qty=Number($("outQuantity").value);
+ let dept=$("outDepartment").value;
+ let person=$("outPerson").value.trim();
+ let desc=$("outDescription").value.trim();
 
- if(!itemId||!Number.isFinite(quantity)||quantity<=0){
-  setStatus("outStatus","Select an item and enter a valid quantity.");
-  return;
- }
+ if(!name||!Number.isFinite(qty)||qty<=0||!dept||!person)
+  return status("outStatus","Enter item name, quantity, department and person taking it.");
 
- if(!departmentId){
-  setStatus("outStatus","Select the department receiving the material.");
-  return;
- }
-
- if(!person){
-  setStatus("outStatus","Enter the name of the person taking the material.");
-  return;
- }
+ let item=findItemByName(name);
+ if(!item)return status("outStatus","This item is not in inventory yet. Receive it through Stock In first.");
 
  $("stockOutBtn").disabled=true;
- setStatus("outStatus","Saving stock issue...");
+ status("outStatus","Saving issue…");
 
  try{
-  const {error}=await db.rpc("record_stock_movement",{
-   p_item_id:itemId,
+  let r=await db.rpc("record_stock_movement",{
+   p_item_id:item.id,
    p_movement_type:"OUT",
-   p_quantity:quantity,
-   p_department_id:departmentId,
-   p_reference:reference||null,
-   p_notes:description||null,
+   p_quantity:qty,
+   p_department_id:dept,
+   p_reference:null,
+   p_notes:desc||null,
    p_supplier_name:null,
    p_invoice_number:null,
    p_unit_price:0,
    p_issued_to:person,
-   p_purpose:purpose||null,
-   p_description:description||null,
+   p_purpose:desc||null,
+   p_description:desc||null,
    p_received_by:null
   });
+  if(r.error)throw r.error;
 
-  if(error) throw error;
-
-  ["outQuantity","outPerson","outPurpose","outReference","outDescription"].forEach(id=>$(id).value="");
-  setStatus("outStatus","Material issued successfully.");
+  $("outItemName").value="";
+  $("outQuantity").value="";
+  $("outDepartment").value="";
+  $("outPerson").value="";
+  $("outDescription").value="";
+  status("outStatus","Material issue saved with automatic date and time.");
   toast("Stock Out saved.");
   await loadAll();
- }catch(error){
-  setStatus("outStatus",error.message||"Unable to issue stock.");
- }finally{
-  $("stockOutBtn").disabled=false;
- }
+ }catch(e){status("outStatus",e.message||"Unable to issue stock.");}
+ finally{$("stockOutBtn").disabled=false;}
 }
 
-/* TRANSACTION HISTORY */
+function renderInventory(){
+ let q=($("inventorySearch")?.value||"").toLowerCase();
+ let rows=balances.filter(b=>b.is_active!==false&&
+  (String(b.name||"").toLowerCase().includes(q)||String(b.item_code||"").toLowerCase().includes(q)));
 
-function renderHistory(){
- const q=($("historySearch").value||"").toLowerCase();
- const type=$("historyType").value;
-
- const rows=transactions.filter(t=>{
-  const searchable=[
-   t.items?.name,t.items?.item_code,t.reference,t.invoice_number,
-   t.supplier_name,t.issued_to,t.purpose,t.description,
-   t.departments?.name,t.received_by
-  ].join(" ").toLowerCase();
-
-  return searchable.includes(q)&&(!type||t.movement_type===type);
- });
-
- $("historyTable").innerHTML=rows.map(t=>`
-  <tr>
-   <td>${dateText(t.created_at)}</td>
-   <td>${safe(t.items?.name||"—")}</td>
-   <td><span class="tag ${t.movement_type==="IN"?"in":"out"}">${t.movement_type}</span></td>
-   <td>${number(t.quantity)}</td>
-   <td>${safe(t.departments?.name||"—")}</td>
-   <td>${safe(t.movement_type==="IN"?(t.supplier_name||"—"):(t.issued_to||"—"))}</td>
-   <td>${t.movement_type==="IN"?money(t.unit_price):"—"}</td>
-   <td>${t.movement_type==="IN"?money(t.total_amount):"—"}</td>
-   <td>${safe(t.reference||t.invoice_number||"—")}</td>
-   <td>${safe(t.description||t.notes||t.purpose||"—")}</td>
-   <td>${safe(t.received_by||"—")}</td>
-  </tr>
- `).join("")||'<tr><td colspan="11" class="empty">No transactions found</td></tr>';
+ $("inventoryRows").innerHTML=rows.map(b=>{
+  let cost=avgCosts[b.item_id||b.id]||0;
+  return '<tr><td><b>'+safe(b.name)+'</b><br><span class="muted small">'+safe(b.item_code||"")+'</span></td>'+
+   '<td>'+safe(b.unit||"")+'</td><td>'+n(b.current_stock)+'</td>'+
+   '<td>'+cash(cost)+'</td><td>'+cash(Number(b.current_stock||0)*cost)+'</td></tr>';
+ }).join("")||'<tr><td colspan="5" class="empty">No inventory items found.</td></tr>';
 }
-
-/* REPORTS */
-
-function renderReport(){
- $("reportTable").innerHTML=balances.filter(x=>x.is_active).map(x=>`
-  <tr>
-   <td>${safe(x.item_code)}</td>
-   <td>${safe(x.name)}</td>
-   <td>${safe(categories.find(c=>c.id===x.category_id)?.name||"—")}</td>
-   <td>${safe(x.unit)}</td>
-   <td>${number(x.current_stock)}</td>
-   <td>${number(x.reorder_level)}</td>
-   <td>${Number(x.current_stock)<=Number(x.reorder_level)
-    ?'<span class="tag low">Low stock</span>'
-    :'<span class="tag">Available</span>'}</td>
-  </tr>
- `).join("")||'<tr><td colspan="7" class="empty">No items yet</td></tr>';
-}
-
-function updateReports(){
- const incoming=transactions.filter(t=>t.movement_type==="IN");
- const outgoing=transactions.filter(t=>t.movement_type==="OUT");
-
- $("purchaseValue").textContent=money(
-  incoming.reduce((sum,t)=>sum+Number(t.total_amount??(Number(t.quantity)*Number(t.unit_price))),0)
- );
-
- $("receivedUnits").textContent=number(
-  incoming.reduce((sum,t)=>sum+Number(t.quantity),0)
- );
-
- $("issuedUnits").textContent=number(
-  outgoing.reduce((sum,t)=>sum+Number(t.quantity),0)
- );
-
- $("departmentCount").textContent=departments.length;
-
- const groups={};
-
- outgoing.forEach(t=>{
-  const name=t.departments?.name||"Unassigned";
-  if(!groups[name]) groups[name]={count:0,quantity:0};
-  groups[name].count++;
-  groups[name].quantity+=Number(t.quantity);
- });
-
- $("departmentReport").innerHTML=Object.entries(groups).map(([name,value])=>`
-  <tr><td>${safe(name)}</td><td>${value.count}</td><td>${number(value.quantity)}</td></tr>
- `).join("")||'<tr><td colspan="3" class="empty">No issues recorded yet</td></tr>';
-}
-
-/* CATEGORIES */
-
-async function addCategory(){
- if(!canManage()) return toast("Permission denied.");
-
- const name=$("categoryName").value.trim();
- if(!name) return setStatus("categoryStatus","Enter a category name.");
-
- setStatus("categoryStatus","Adding category...");
-
- const {error}=await db.from("categories").insert({name});
-
- if(error){
-  setStatus("categoryStatus",error.message);
-  return;
- }
-
- $("categoryName").value="";
- setStatus("categoryStatus","Category added.");
- await loadAll();
-}
-
-function renderCategories(){
- $("categoryList").innerHTML=categories.map(c=>`
-  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)">
-   <span>${safe(c.name)}</span>
-   <span style="display:flex;gap:7px">
-    <button class="secondary" onclick="editCategory('${c.id}')">Edit</button>
-    <button class="danger" onclick="deleteCategory('${c.id}')">Delete</button>
-   </span>
-  </div>
- `).join("")||'<p class="muted">No categories yet.</p>';
-}
-
-async function editCategory(id){
- if(!canManage()) return toast("Permission denied.");
- const category=categories.find(c=>c.id===id);
- if(!category) return;
-
- const name=prompt("Enter new category name:",category.name);
- if(name===null) return;
- if(!name.trim()) return toast("Category name cannot be empty.");
-
- const {error}=await db.from("categories").update({name:name.trim()}).eq("id",id);
- if(error) return toast(error.message);
-
- toast("Category updated.");
- await loadAll();
-}
-
-async function deleteCategory(id){
- if(!canManage()) return toast("Permission denied.");
- if(!confirm("Delete this category?")) return;
-
- const {error}=await db.from("categories").delete().eq("id",id);
- if(error) return toast(error.message);
-
- toast("Category deleted.");
- await loadAll();
-}
-
-/* DEPARTMENTS */
 
 async function addDepartment(){
- if(!canManage()) return toast("Permission denied.");
-
- const name=$("departmentName").value.trim();
- if(!name) return setStatus("departmentStatus","Enter a department name.");
-
- setStatus("departmentStatus","Adding department...");
-
- const {error}=await db.from("departments").insert({name});
-
- if(error){
-  setStatus("departmentStatus",error.message);
-  return;
- }
-
+ if(!canManage())return toast("Only admins and store managers can manage departments.");
+ let name=$("departmentName").value.trim();
+ if(!name)return status("departmentStatus","Enter a department name.");
+ let r=await db.from("departments").insert({name});
+ if(r.error)return status("departmentStatus",r.error.message);
  $("departmentName").value="";
- setStatus("departmentStatus","Department added.");
+ status("departmentStatus","Department added.");
  await loadAll();
 }
 
 function renderDepartments(){
- $("departmentList").innerHTML=departments.map(d=>`
-  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)">
-   <span>${safe(d.name)}</span>
-   <span style="display:flex;gap:7px">
-    <button class="secondary" onclick="editDepartment('${d.id}')">Edit</button>
-    <button class="danger" onclick="deleteDepartment('${d.id}')">Delete</button>
-   </span>
-  </div>
- `).join("")||'<p class="muted">No departments yet.</p>';
+ $("departmentList").innerHTML=departments.map(d=>
+  '<div style="padding:12px 0;border-bottom:1px solid var(--line)"><b>'+safe(d.name)+'</b></div>'
+ ).join("")||'<p class="muted">No departments added yet.</p>';
 }
 
-async function editDepartment(id){
- if(!canManage()) return toast("Permission denied.");
- const department=departments.find(d=>d.id===id);
- if(!department) return;
-
- const name=prompt("Enter new department name:",department.name);
- if(name===null) return;
- if(!name.trim()) return toast("Department name cannot be empty.");
-
- const {error}=await db.from("departments").update({name:name.trim()}).eq("id",id);
- if(error) return toast(error.message);
-
- toast("Department updated.");
- await loadAll();
-}
-
-async function deleteDepartment(id){
- if(!canManage()) return toast("Permission denied.");
- if(!confirm("Delete this department?")) return;
-
- const {error}=await db.from("departments").delete().eq("id",id);
- if(error) return toast(error.message);
-
- toast("Department deleted.");
- await loadAll();
-}
-
-/* CSV EXPORT */
-
-function exportCSV(){
- const rows=[[
-  "Item Code","Item","Category","Unit","Current Stock","Reorder Level"
- ]];
-
- balances.filter(x=>x.is_active).forEach(x=>{
-  rows.push([
-   x.item_code,x.name,
-   categories.find(c=>c.id===x.category_id)?.name||"",
-   x.unit,x.current_stock,x.reorder_level
-  ]);
+function getDepartmentUsage(list){
+ let map={};
+ list.filter(t=>t.movement_type==="OUT").forEach(t=>{
+  let dep=t.departments?.name||"Unassigned";
+  let item=t.items?.name||"Item";
+  let id=t.item_id;
+  let cost=avgCosts[id]||0;
+  if(!map[dep])map[dep]={items:{},qty:0,cost:0,issues:0};
+  if(!map[dep].items[item])map[dep].items[item]={qty:0,cost:0};
+  map[dep].items[item].qty+=Number(t.quantity||0);
+  map[dep].items[item].cost+=Number(t.quantity||0)*cost;
+  map[dep].qty+=Number(t.quantity||0);
+  map[dep].cost+=Number(t.quantity||0)*cost;
+  map[dep].issues++;
  });
-
- const csv=rows.map(row=>
-  row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")
- ).join("\r\n");
-
- const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"});
- const url=URL.createObjectURL(blob);
- const a=document.createElement("a");
- a.href=url;
- a.download="millstore-stock-report.csv";
- a.click();
- URL.revokeObjectURL(url);
+ return map;
 }
 
-/* NAVIGATION */
+function renderUsage(){
+ let groups=getDepartmentUsage(transactions);
+ $("usageContent").innerHTML=Object.keys(groups).length?
+  Object.entries(groups).map(([dep,g])=>
+   '<div class="panel"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">'+
+   '<h3>'+safe(dep)+'</h3><div><b>'+cash(g.cost)+'</b><div class="muted small">Estimated issue cost · '+n(g.qty)+' units</div></div></div>'+
+   '<div class="tablewrap"><table><thead><tr><th>Item taken</th><th>Quantity</th><th>Average unit cost</th><th>Estimated total cost</th></tr></thead><tbody>'+
+   Object.entries(g.items).map(([item,v])=>
+    '<tr><td>'+safe(item)+'</td><td>'+n(v.qty)+'</td><td>'+cash(v.qty?v.cost/v.qty:0)+'</td><td>'+cash(v.cost)+'</td></tr>'
+   ).join("")+'</tbody></table></div><p class="hint">'+g.issues+' issue transactions recorded.</p></div>'
+  ).join(""):'<div class="panel empty">No department issues have been recorded yet.</div>';
+}
 
-document.querySelectorAll(".nav").forEach(btn=>{
- btn.addEventListener("click",()=>{
-  document.querySelectorAll(".nav").forEach(b=>b.classList.remove("active"));
-  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+function monthBounds(value){
+ let parts=value.split("-").map(Number);
+ return {start:new Date(parts[0],parts[1]-1,1),end:new Date(parts[0],parts[1],1)};
+}
 
-  btn.classList.add("active");
-  $("page-"+btn.dataset.page).classList.add("active");
+function renderMonthly(){
+ if(!$("reportMonth").value)return;
+ let range=monthBounds($("reportMonth").value);
+ let list=transactions.filter(t=>{
+  let d=new Date(t.created_at);
+  return d>=range.start&&d<range.end;
  });
-});
+ let ins=list.filter(t=>t.movement_type==="IN");
+ let outs=list.filter(t=>t.movement_type==="OUT");
+ let purchase=ins.reduce((s,t)=>s+Number(t.quantity||0)*Number(t.unit_price||0),0);
+ let issued=outs.reduce((s,t)=>s+Number(t.quantity||0)*(avgCosts[t.item_id]||0),0);
+ let monthLabel=range.start.toLocaleDateString(undefined,{month:"long",year:"numeric"});
 
-/* STARTUP */
+ $("monthlyReport").innerHTML=
+ '<div class="panel"><h2>MILLSTORE · '+safe(monthLabel)+' Report</h2>'+
+ '<p class="muted small">Generated '+safe(new Date().toLocaleString())+'</p>'+
+ '<div class="cards">'+
+ '<div class="card"><div class="muted">Purchase total</div><div class="metric">'+cash(purchase)+'</div></div>'+
+ '<div class="card"><div class="muted">Stock received</div><div class="metric">'+n(ins.reduce((s,t)=>s+Number(t.quantity||0),0))+'</div></div>'+
+ '<div class="card"><div class="muted">Stock issued</div><div class="metric">'+n(outs.reduce((s,t)=>s+Number(t.quantity||0),0))+'</div></div>'+
+ '<div class="card"><div class="muted">Estimated issue cost</div><div class="metric">'+cash(issued)+'</div></div>'+
+ '</div></div>'+
+ '<div class="panel"><h3>Purchases received</h3><div class="tablewrap"><table>'+
+ '<thead><tr><th>Date & time</th><th>Bill / Invoice</th><th>Item</th><th>Supplier</th><th>Quantity</th><th>Unit price</th><th>Total</th></tr></thead><tbody>'+
+ ins.map(t=>'<tr><td>'+dt(t.created_at)+'</td><td>'+safe(t.invoice_number||t.reference||"—")+'</td><td>'+safe(t.items?.name||"")+'</td><td>'+safe(t.supplier_name||"—")+'</td><td>'+n(t.quantity)+'</td><td>'+cash(t.unit_price)+'</td><td>'+cash(Number(t.quantity)*Number(t.unit_price))+'</td></tr>').join("")+
+ '</tbody></table></div></div>'+
+ '<div class="panel"><h3>Department-wise material issued</h3><div class="tablewrap"><table>'+
+ '<thead><tr><th>Department</th><th>Item</th><th>Quantity</th><th>Estimated cost</th></tr></thead><tbody>'+
+ outs.map(t=>'<tr><td>'+safe(t.departments?.name||"Unassigned")+'</td><td>'+safe(t.items?.name||"")+'</td><td>'+n(t.quantity)+'</td><td>'+cash(Number(t.quantity)*(avgCosts[t.item_id]||0))+'</td></tr>').join("")+
+ '</tbody></table></div><p class="hint">Issue costs are estimates based on each item’s weighted average recorded purchase price.</p></div>';
+}
 
-db.auth.getSession().then(({data,error})=>{
- if(error){
-  setStatus("loginStatus",error.message);
-  return;
- }
- if(data.session) startApp(data.session.user);
-}).catch(error=>{
- setStatus("loginStatus","Connection error: "+error.message);
-});
+$("reportMonth").addEventListener("change",renderMonthly);
 
-db.auth.onAuthStateChange((event,session)=>{
+function printMonthly(){
+ renderMonthly();
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ $("page-monthly").classList.add("active");
+ window.print();
+}
+function printUsage(){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ $("page-usage").classList.add("active");
+ window.print();
+}
+
+document.querySelectorAll(".nav").forEach(b=>b.addEventListener("click",()=>{
+ document.querySelectorAll(".nav").forEach(x=>x.classList.remove("active"));
+ document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
+ b.classList.add("active");
+ $("page-"+b.dataset.page).classList.add("active");
+}));
+
+db.auth.getSession().then(r=>{
+ if(r.data?.session)startApp(r.data.session.user);
+ else if(r.error)status("loginStatus",r.error.message);
+}).catch(e=>status("loginStatus",e.message));
+
+db.auth.onAuthStateChange(event=>{
  if(event==="SIGNED_OUT"){
   $("app").style.display="none";
   $("login").style.display="grid";
  }
 });
-
 </script>
 </body>
 </html>
