@@ -1,82 +1,102 @@
-
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MILLSTORE</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--bg:#08111d;--panel:#101d2d;--panel2:#16263a;--line:#263b52;--text:#edf5ff;--muted:#91a5bd;--cyan:#35d8ee;--green:#39d6a0;--red:#ff7185}
+:root{--bg:#0c1117;--side:#10171f;--panel:#141d27;--panel2:#1b2734;--field:#0e151d;--line:#273544;--text:#eaf1f8;--muted:#95a7ba;--cyan:#3cc8e8;--green:#43d39e;--red:#ff7b8a;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at 80% -10%,#12314a,transparent 38%),var(--bg);color:var(--text);font:15px Segoe UI,Arial,sans-serif}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "IBM Plex Sans","Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3{line-height:1.25;letter-spacing:-.01em}h3{margin:0 0 14px;font-size:16px}
 button,input,select,textarea{font:inherit}
-button{border:0;border-radius:10px;padding:12px 17px;background:var(--cyan);color:#06202a;font-weight:800;cursor:pointer}
-button:disabled{opacity:.5}
-.secondary{background:var(--panel2);border:1px solid var(--line);color:var(--text)}
-input,select,textarea{width:100%;border:1px solid var(--line);background:#0a1726;color:var(--text);border-radius:10px;padding:13px;outline:none}
-input:focus,select:focus,textarea:focus{border-color:var(--cyan)}
-textarea{min-height:85px;resize:vertical}
-label{display:block;color:var(--muted);font-size:12px;font-weight:700;margin:14px 0 7px}
-.muted{color:var(--muted)}.small{font-size:12px}
-.brand{font-size:23px;letter-spacing:3px;font-weight:950;color:var(--cyan)}
+button{border:1px solid transparent;border-radius:8px;min-height:44px;padding:10px 20px;background:var(--cyan);color:#05222b;font-weight:600;cursor:pointer;transition:background .15s,color .15s,filter .15s,transform .1s}
+button:hover{filter:brightness(1.1)}button:active{transform:translateY(1px)}
+button:disabled{opacity:.6;cursor:wait}
+button:disabled::after{content:"";display:inline-block;width:13px;height:13px;margin-left:9px;vertical-align:-2px;border:2px solid;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.secondary{background:var(--panel2);border-color:var(--line);color:var(--text)}
+input,select,textarea{width:100%;min-height:46px;border:1px solid var(--line);background:var(--field);color:var(--text);border-radius:8px;padding:11px 13px;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--cyan);box-shadow:0 0 0 3px #3cc8e833}
+textarea{min-height:92px;resize:vertical}
+label{display:block;color:#c3d0dd;font-size:13px;font-weight:500;margin:14px 0 6px}
+.muted{color:var(--muted)}.small{font-size:13px}
+.brand{display:flex;align-items:center;gap:11px;font-size:19px;letter-spacing:2px;font-weight:700}
+.brand::before{content:"";width:30px;height:30px;border-radius:50%;background:repeating-linear-gradient(35deg,var(--cyan) 0 2px,#155a6c 2px 5px)}
 #login{min-height:100vh;display:grid;place-items:center;padding:20px}
-.loginbox{width:min(430px,100%);padding:32px;background:var(--panel);border:1px solid var(--line);border-radius:22px}
+.loginbox{width:min(420px,100%);padding:34px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 60px #0007;position:relative;overflow:hidden}
+.loginbox::before{content:"";position:absolute;inset:0 0 auto;height:6px;background:repeating-linear-gradient(115deg,var(--cyan) 0 3px,#155a6c 3px 7px)}
 #app{display:none}
-header{height:72px;position:sticky;top:0;z-index:5;background:#091522ed;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 26px}
-.headright{display:flex;align-items:center;gap:12px}
-.shell{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:calc(100vh - 72px)}
-aside{padding:20px 13px;border-right:1px solid var(--line);background:#0b1725}
-.navtitle{padding:14px 11px 7px;color:#71869f;font-size:10px;letter-spacing:1.8px;font-weight:800}
-.nav{display:block;width:100%;text-align:left;margin:4px 0;background:transparent;color:var(--muted);font-weight:650}
-.nav.active,.nav:hover{background:#173047;color:var(--cyan)}
-main{padding:30px;max-width:1600px;width:100%;margin:auto;min-width:0}
-.page{display:none}.page.active{display:block}
+header{height:68px;position:sticky;top:0;z-index:5;background:var(--side);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 24px}
+.busy header::after{content:"";position:absolute;left:0;bottom:-1px;height:2px;width:30%;background:var(--cyan);animation:load 1s ease-in-out infinite alternate}
+@keyframes load{to{left:70%}}
+.headright{display:flex;align-items:center;gap:14px}
+.shell{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:calc(100vh - 68px)}
+aside{padding:14px 12px;border-right:1px solid var(--line);background:var(--side);position:sticky;top:68px;height:calc(100vh - 68px);overflow:auto}
+.navtitle{padding:8px 12px;color:var(--muted);font-size:13px}
+.nav{display:flex;align-items:center;gap:11px;width:100%;text-align:left;margin:3px 0;padding:10px 12px;background:transparent;color:var(--muted);font-weight:500}
+.nav svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav:hover{background:var(--panel2);color:var(--text)}
+.nav.active{background:#3cc8e81c;color:var(--cyan);box-shadow:inset 3px 0 var(--cyan)}
+main{padding:30px;max-width:1500px;width:100%;margin:0 auto;min-width:0}
+.page{display:none}.page.active{display:block;animation:in .2s ease}
+@keyframes in{from{opacity:0}}
 .pagehead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:22px}
-.pagehead h1{font-size:27px;margin:0}
+.pagehead h1{font-size:26px;margin:0}.pagehead p{margin:4px 0 0}
 .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
-.card,.panel{background:linear-gradient(145deg,#132338,#0f1b2a);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:18px}
-.card .muted{font-size:12px}.metric{font-size:29px;font-weight:900;margin-top:10px}
-.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px;margin-bottom:18px}
+.card{margin:0;border-top:3px solid var(--cyan);overflow-wrap:anywhere}
+.card:nth-child(3){border-top-color:var(--green)}.card:nth-child(4){border-top-color:#f2b95c}
+.card .muted{font-size:13px}.metric{font-size:30px;font-weight:700;margin-top:6px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
 .wide{grid-column:1/-1}
-.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:17px}
-.totalbox{background:#0a1726;border:1px solid #27516a;border-radius:14px;padding:18px;margin-top:18px}
-.totalbox .metric{color:var(--cyan);font-size:34px}
-.tablewrap{overflow:auto}
-table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
-th,td{text-align:left;padding:13px 12px;border-bottom:1px solid var(--line)}
-th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.7px}
-.status{min-height:18px;color:var(--muted);font-size:13px;margin-top:12px}
-.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
-.toolbar input{max-width:340px}
-.empty{text-align:center;padding:30px;color:var(--muted)}
-.split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.pill{border:1px solid var(--line);border-radius:30px;padding:7px 11px;color:var(--muted);font-size:12px}
-.hint{color:var(--muted);font-size:12px;line-height:1.6}
-#toast{display:none;position:fixed;right:20px;bottom:20px;z-index:20;background:#183047;border:1px solid #37617c;padding:14px 18px;border-radius:12px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.totalbox{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;background:var(--field);border:1px dashed #36647a;border-radius:10px;padding:14px 18px;margin-top:18px}
+.totalbox .metric{color:var(--cyan);margin:0}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-size:12px;font-weight:600;background:var(--panel2)}
+tbody tr:hover{background:#3cc8e80d}tbody tr:last-child td{border-bottom:0}
+tbody:empty::after{content:"No records for this month.";display:block;padding:20px;color:var(--muted)}
+#latestIn p,#latestOut p{margin:0;padding:11px 0;border-bottom:1px solid var(--line)}
+.status{min-height:18px;font-size:14px;margin-top:12px;color:var(--muted)}
+.status.ok,.status.err{padding:10px 13px;border-radius:8px;border:1px solid}
+.status.ok{color:var(--green);background:#43d39e14}.status.err{color:var(--red);background:#ff7b8a14}
+.toolbar{margin-bottom:14px}.toolbar input{max-width:360px}
+.empty{text-align:center;padding:36px;color:var(--muted)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.pill{border:1px solid var(--line);border-radius:30px;padding:6px 13px;color:var(--muted);font-size:13px}
+.hint{color:var(--muted);font-size:13px}
+#toast{display:none;position:fixed;right:20px;bottom:20px;z-index:20;max-width:min(380px,calc(100% - 40px));background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--green);padding:14px 18px;border-radius:8px;box-shadow:0 12px 30px #0008;animation:in .2s}
+#toast.err{border-left-color:var(--red)}
 @media(max-width:900px){
-.shell{grid-template-columns:1fr}
-aside{display:flex;overflow:auto;border-right:0;border-bottom:1px solid var(--line);padding:8px}
-.navtitle{display:none}.nav{white-space:nowrap;width:auto;margin:0 3px}
+.shell{display:block}
+aside{display:flex;gap:4px;height:auto;z-index:4;border-right:0;border-bottom:1px solid var(--line);padding:7px}
+.navtitle{display:none}.nav{white-space:nowrap;width:auto;margin:0}.nav.active{box-shadow:inset 0 -3px var(--cyan)}
 .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
 main{padding:20px}
 }
-@media(max-width:560px){
-header{padding:0 14px}.brand{font-size:18px}
-main{padding:14px}.cards{gap:8px}.card{padding:13px}
-.metric{font-size:23px}.formgrid,.split{grid-template-columns:1fr}
-.wide{grid-column:auto}.pagehead h1{font-size:22px}
-#userLabel{display:none}
+@media(max-width:620px){
+header{padding:0 14px}main{padding:14px}
+.cards{gap:10px}.card{padding:14px}.panel{padding:16px}.metric{font-size:23px}
+.formgrid,.split{grid-template-columns:1fr}.split{gap:0}.wide{grid-column:auto}
+.pagehead h1{font-size:22px}#userLabel{display:none}
+input,select,textarea{font-size:16px}
+.actions button{width:100%}
 }
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media print{
-body{background:white;color:#111}
-header,aside,.no-print,#login{display:none!important}
-#app,.shell,main,.page{display:block!important;background:white;color:#111;padding:0;margin:0;max-width:none}
+:root{--line:#bbb;--muted:#444;--cyan:#111;--text:#111;color-scheme:light}
+body{background:white}
+header,aside,.no-print,#login,#toast{display:none!important}
+.shell,main{display:block!important;padding:0;margin:0;max-width:none}
 .page:not(.active){display:none!important}
-.panel,.card{background:white;color:#111;border:1px solid #bbb;break-inside:avoid}
-.muted,.hint,th{color:#444}
-table{color:#111}
-th,td{border-bottom:1px solid #ccc}
+.panel,.card,th{background:white}.card{break-inside:avoid}
+.tablewrap{overflow:visible;border:0}table{white-space:normal;font-size:11px}th,td{padding:7px}
 }
 </style>
 </head>
@@ -87,12 +107,12 @@ th,td{border-bottom:1px solid #ccc}
 <div class="brand">MILLSTORE</div>
 <p class="muted">Mill inventory and department tracking</p>
 <h2>Sign in</h2>
-<label>Email</label>
-<input id="email" type="email" placeholder="Your email">
-<label>Password</label>
-<input id="password" type="password" placeholder="Your password">
+<label for="email">Email</label>
+<input id="email" type="email" placeholder="Your email" autocomplete="username">
+<label for="password">Password</label>
+<input id="password" type="password" placeholder="Your password" autocomplete="current-password">
 <button id="loginBtn" style="width:100%;margin-top:20px" onclick="login()">Sign in</button>
-<div id="loginStatus" class="status"></div>
+<div id="loginStatus" class="status" role="status"></div>
 </div>
 </section>
 
@@ -107,14 +127,14 @@ th,td{border-bottom:1px solid #ccc}
 
 <div class="shell">
 <aside>
-<div class="navtitle">WORKSPACE</div>
-<button class="nav active" data-page="dashboard">◫ Dashboard</button>
-<button class="nav" data-page="stockin">↓ Stock In</button>
-<button class="nav" data-page="stockout">↑ Stock Out</button>
-<button class="nav" data-page="inventory">▤ Inventory</button>
-<button class="nav" data-page="departments">⌂ Departments</button>
-<button class="nav" data-page="usage">▥ Department Usage & Cost</button>
-<button class="nav" data-page="monthly">▦ Monthly Reports</button>
+<div class="navtitle">Workspace</div>
+<button class="nav active" data-page="dashboard"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Dashboard</button>
+<button class="nav" data-page="stockin"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Stock In</button>
+<button class="nav" data-page="stockout"><svg viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Stock Out</button>
+<button class="nav" data-page="inventory"><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/></svg>Inventory</button>
+<button class="nav" data-page="departments"><svg viewBox="0 0 24 24"><path d="M3 20V9l6 4V9l6 4V4h6v16z"/></svg>Departments</button>
+<button class="nav" data-page="usage"><svg viewBox="0 0 24 24"><path d="M5 20v-8M12 20V4M19 20v-11"/></svg>Department Usage & Cost</button>
+<button class="nav" data-page="monthly"><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/></svg>Monthly Reports</button>
 </aside>
 
 <main>
@@ -141,21 +161,20 @@ th,td{border-bottom:1px solid #ccc}
 <div class="panel" style="max-width:900px">
 <h3>New purchase / material received</h3>
 <div class="formgrid">
-<div><label>Bill / Invoice number *</label><input id="inInvoice" placeholder="Enter bill or invoice number"></div>
-<div><label>Item name *</label><input id="inItemName" list="itemNames" placeholder="Type item name"></div>
-<div><label>Quantity *</label><input id="inQuantity" type="number" min="0.001" step="0.001" placeholder="Enter quantity"></div>
-<div><label>Unit purchase price *</label><input id="inPrice" type="number" min="0" step="0.01" placeholder="Price per unit"></div>
-<div><label>Supplier</label><input id="inSupplier" placeholder="Supplier name"></div>
-<div class="wide"><label>Description</label><textarea id="inDescription" placeholder="Describe the received material..."></textarea></div>
+<div><label for="inInvoice">Bill / Invoice number *</label><input id="inInvoice" placeholder="Enter bill or invoice number"></div>
+<div><label for="inItemName">Item name *</label><input id="inItemName" list="itemNames" placeholder="Type item name"></div>
+<div><label for="inQuantity">Quantity *</label><input id="inQuantity" type="number" inputmode="decimal" min="0.001" step="0.001" placeholder="Enter quantity"></div>
+<div><label for="inPrice">Unit purchase price *</label><input id="inPrice" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Price per unit"></div>
+<div class="wide"><label for="inSupplier">Supplier</label><input id="inSupplier" placeholder="Supplier name"></div>
+<div class="wide"><label for="inDescription">Description</label><textarea id="inDescription" placeholder="Describe the received material..."></textarea></div>
 </div>
 <datalist id="itemNames"></datalist>
 <div class="totalbox">
-<div class="muted small" style="font-weight:800;letter-spacing:1px">PURCHASE TOTAL</div>
+<div>Purchase total<div class="hint">Quantity × unit purchase price</div></div>
 <div class="metric" id="purchaseTotal">0.00</div>
-<div class="hint">Quantity × unit purchase price</div>
 </div>
 <div class="actions"><button id="stockInBtn" onclick="recordStockIn()">Save Stock In</button></div>
-<div id="inStatus" class="status"></div>
+<div id="inStatus" class="status" role="status"></div>
 <p class="hint">Each receipt gets its own date and time. Repeated item names are combined in the inventory balance, while each purchase stays separate in history.</p>
 </div>
 </section>
@@ -165,14 +184,14 @@ th,td{border-bottom:1px solid #ccc}
 <div class="panel" style="max-width:900px">
 <h3>Issue material</h3>
 <div class="formgrid">
-<div><label>Item name *</label><input id="outItemName" list="itemNames" placeholder="Type item name"></div>
-<div><label>Quantity taken *</label><input id="outQuantity" type="number" min="0.001" step="0.001" placeholder="Enter quantity"></div>
-<div><label>Department taking material *</label><select id="outDepartment"></select></div>
-<div><label>Person taking material *</label><input id="outPerson" placeholder="Employee name"></div>
-<div class="wide"><label>Description</label><textarea id="outDescription" placeholder="What was taken / where will it be used?"></textarea></div>
+<div><label for="outItemName">Item name *</label><input id="outItemName" list="itemNames" placeholder="Type item name"></div>
+<div><label for="outQuantity">Quantity taken *</label><input id="outQuantity" type="number" inputmode="decimal" min="0.001" step="0.001" placeholder="Enter quantity"></div>
+<div><label for="outDepartment">Department taking material *</label><select id="outDepartment"></select></div>
+<div><label for="outPerson">Person taking material *</label><input id="outPerson" placeholder="Employee name"></div>
+<div class="wide"><label for="outDescription">Description</label><textarea id="outDescription" placeholder="What was taken / where will it be used?"></textarea></div>
 </div>
 <div class="actions"><button id="stockOutBtn" onclick="recordStockOut()">Save Stock Out</button></div>
-<div id="outStatus" class="status"></div>
+<div id="outStatus" class="status" role="status"></div>
 <p class="hint">Type an existing inventory item. The system checks its available stock before saving.</p>
 </div>
 </section>
@@ -180,7 +199,7 @@ th,td{border-bottom:1px solid #ccc}
 <section class="page" id="page-inventory">
 <div class="pagehead"><div><h1>Inventory</h1><p class="muted small">Current combined stock balances.</p></div></div>
 <div class="panel">
-<div class="toolbar"><input id="inventorySearch" placeholder="Search item…" oninput="renderInventory()"></div>
+<div class="toolbar"><input id="inventorySearch" type="search" placeholder="Search item…" aria-label="Search item" oninput="renderInventory()"></div>
 <div class="tablewrap">
 <table><thead><tr><th>Item</th><th>Unit</th><th>Available quantity</th><th>Average purchase cost</th><th>Stock value</th></tr></thead>
 <tbody id="inventoryRows"></tbody></table>
@@ -191,9 +210,9 @@ th,td{border-bottom:1px solid #ccc}
 <section class="page" id="page-departments">
 <div class="pagehead"><div><h1>Departments</h1><p class="muted small">Manage departments receiving store material.</p></div></div>
 <div class="panel" style="max-width:760px">
-<label>Department name</label><input id="departmentName" placeholder="e.g. Spinning">
+<label for="departmentName">Department name</label><input id="departmentName" placeholder="e.g. Spinning">
 <div class="actions"><button onclick="addDepartment()">Add department</button></div>
-<div id="departmentStatus" class="status"></div>
+<div id="departmentStatus" class="status" role="status"></div>
 <div id="departmentList" style="margin-top:16px"></div>
 </div>
 </section>
@@ -212,7 +231,7 @@ th,td{border-bottom:1px solid #ccc}
 <button class="no-print" onclick="printMonthly()">Save / Print PDF</button>
 </div>
 <div class="panel no-print">
-<label>Select month</label><input id="reportMonth" type="month">
+<label for="reportMonth">Select month</label><input id="reportMonth" type="month" style="max-width:360px">
 <div class="hint">Choose a month, then select “Save as PDF” in your browser's print window.</div>
 </div>
 <div id="monthlyReport"></div>
@@ -221,7 +240,7 @@ th,td{border-bottom:1px solid #ccc}
 </main>
 </div>
 </div>
-<div id="toast"></div>
+<div id="toast" role="status"></div>
 
 <script>
 "use strict";
@@ -243,11 +262,15 @@ let user=null,role="viewer",items=[],departments=[],balances=[],transactions=[],
 
 function toast(s){
  $("toast").textContent=s;
+ $("toast").className=/saved|added/i.test(s)?"":"err";
  $("toast").style.display="block";
  clearTimeout(window.toastTimer);
  window.toastTimer=setTimeout(()=>$("toast").style.display="none",4000);
 }
-function status(id,s){$(id).textContent=s;}
+function status(id,s){
+ $(id).textContent=s;
+ $(id).className="status"+(s.endsWith("…")?"":/saved|added/i.test(s)?" ok":" err");
+}
 function canMove(){return ["admin","store_manager","store_operator"].includes(role);}
 function canManage(){return ["admin","store_manager"].includes(role);}
 
@@ -301,6 +324,7 @@ async function fetchAllTransactions(){
 }
 
 async function loadAll(){
+ document.body.classList.add("busy");
  try{
   let rs=await Promise.all([
    db.from("items").select("*").order("name"),
@@ -314,7 +338,10 @@ async function loadAll(){
   transactions=await fetchAllTransactions();
   calculateAverageCosts();
   fillUI();
- }catch(e){toast("Could not load data: "+e.message);console.error(e);}
+ }catch(e){
+  toast("Could not load data: "+e.message);console.error(e);
+  ["latestIn","latestOut"].forEach(id=>{if($(id).textContent==="Loading…")$(id).textContent="Could not load. Refresh the page to try again.";});
+ }finally{document.body.classList.remove("busy");}
 }
 
 function calculateAverageCosts(){
@@ -347,12 +374,12 @@ function fillUI(){
  $("latestIn").innerHTML=transactions.filter(t=>t.movement_type==="IN").slice(0,6).map(t=>
   '<p><b>'+safe(t.items?.name||"Item")+'</b> · '+n(t.quantity)+' · '+safe(t.supplier_name||"Supplier not entered")+
   '<br><span class="muted">'+dt(t.created_at)+'</span></p>'
- ).join("")||"No receipts yet.";
+ ).join("")||"No receipts yet. Record one in Stock In.";
 
  $("latestOut").innerHTML=transactions.filter(t=>t.movement_type==="OUT").slice(0,6).map(t=>
   '<p><b>'+safe(t.items?.name||"Item")+'</b> · '+n(t.quantity)+' · '+safe(t.departments?.name||"")+
   '<br><span class="muted">'+dt(t.created_at)+'</span></p>'
- ).join("")||"No issues yet.";
+ ).join("")||"No issues yet. Record one in Stock Out.";
 
  renderInventory();renderDepartments();renderUsage();renderMonthly();
 }
@@ -593,6 +620,11 @@ document.querySelectorAll(".nav").forEach(b=>b.addEventListener("click",()=>{
  document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
  b.classList.add("active");
  $("page-"+b.dataset.page).classList.add("active");
+ window.scrollTo(0,0);
+}));
+
+["email","password"].forEach(id=>$(id).addEventListener("keydown",e=>{
+ if(e.key==="Enter"&&!$("loginBtn").disabled)login();
 }));
 
 db.auth.getSession().then(r=>{
