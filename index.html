@@ -5,6 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MILLSTORE</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c1117'/%3E%3Cpath d='M12 48V16h8l12 17 12-17h8v32h-9V30L32 43 21 30v18z' fill='%233cc8e8'/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -12,7 +13,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "IBM Plex Sans","Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
 h1,h2,h3{line-height:1.25;letter-spacing:-.01em}
-h3{margin:0 0 14px;font-size:16px}
+h3{margin:0 0 14px;font-size:16px;font-weight:700}
 button,input,select,textarea{font:inherit}
 button{border:1px solid transparent;border-radius:8px;min-height:44px;padding:10px 20px;background:var(--cyan);color:#05222b;font-weight:600;cursor:pointer;transition:.15s}
 button:hover{filter:brightness(1.1)}
@@ -20,10 +21,10 @@ button:disabled{opacity:.6;cursor:wait}
 .secondary{background:var(--panel2);border-color:var(--line);color:var(--text)}
 input,select,textarea{width:100%;min-height:46px;border:1px solid var(--line);background:var(--field);color:var(--text);border-radius:8px;padding:11px 13px}
 textarea{min-height:92px;resize:vertical}
-label{display:block;color:#c3d0dd;font-size:13px;font-weight:500;margin:14px 0 6px}
+label{display:block;color:#d6e2ed;font-size:13px;font-weight:700;margin:14px 0 6px}
 .muted{color:var(--muted)}.small{font-size:13px}
 .brand{display:flex;align-items:center;gap:11px;font-size:19px;letter-spacing:2px;font-weight:700}
-.brand:before{content:"";width:30px;height:30px;border-radius:50%;background:repeating-linear-gradient(35deg,var(--cyan) 0 2px,#155a6c 2px 5px)}
+.brand:before{content:"";width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--cyan),#155a6c);box-shadow:0 0 14px #3cc8e855}
 #login{min-height:100vh;display:grid;place-items:center;padding:20px}
 .loginbox{width:min(420px,100%);padding:34px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 60px #0007;position:relative;overflow:hidden}
 .loginbox:before{content:"";position:absolute;inset:0 0 auto;height:6px;background:repeating-linear-gradient(115deg,var(--cyan) 0 3px,#155a6c 3px 7px)}
@@ -33,7 +34,7 @@ header{height:68px;position:sticky;top:0;z-index:5;background:var(--side);border
 .shell{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:calc(100vh - 68px)}
 aside{padding:14px 12px;border-right:1px solid var(--line);background:var(--side);position:sticky;top:68px;height:calc(100vh - 68px);overflow:auto}
 .navtitle{padding:8px 12px;color:var(--muted);font-size:13px}
-.nav{display:flex;align-items:center;gap:11px;width:100%;text-align:left;margin:3px 0;padding:10px 12px;background:transparent;color:var(--muted);font-weight:500}
+.nav{display:flex;align-items:center;gap:11px;width:100%;text-align:left;margin:3px 0;padding:10px 12px;background:transparent;color:var(--muted);font-weight:700}
 .nav svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .nav:hover{background:var(--panel2);color:var(--text)}
 .nav.active{background:#3cc8e81c;color:var(--cyan);box-shadow:inset 3px 0 var(--cyan)}
@@ -41,7 +42,7 @@ main{padding:30px;max-width:1500px;width:100%;margin:0 auto;min-width:0}
 .page{display:none}.page.active{display:block;animation:in .2s ease}
 @keyframes in{from{opacity:0}}
 .pagehead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:22px}
-.pagehead h1{font-size:26px;margin:0}.pagehead p{margin:4px 0 0}
+.pagehead h1{font-size:26px;font-weight:800;margin:0}.pagehead p{margin:4px 0 0}
 .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
 .card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px;margin-bottom:18px}
 .card{margin:0;border-top:3px solid var(--cyan);overflow-wrap:anywhere}
@@ -98,6 +99,39 @@ header,aside,.no-print,#login,#toast{display:none!important}
 table{white-space:normal;font-size:11px}
 th,td{padding:7px}
 }
+
+/* Mobile-first usability and readable hierarchy */
+.sp-row{cursor:pointer}
+.sp-row:focus{outline:2px solid var(--cyan);outline-offset:-2px}
+button{font-weight:700}
+strong,b,th{font-weight:700}
+.pagehead p,.hint{font-weight:500}
+input:focus,select:focus,textarea:focus{outline:2px solid #3cc8e866;outline-offset:1px;border-color:var(--cyan)}
+@media(max-width:620px){
+ header{height:60px;padding:0 12px}
+ .brand{font-size:16px;gap:8px}
+ .shell{display:block}
+ aside{position:sticky;top:60px;display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;white-space:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:thin;background:var(--side);padding:8px;gap:5px}
+ .nav{flex:0 0 auto;width:auto;min-height:42px;padding:9px 12px;font-size:13px}
+ main{padding:12px}
+ .pagehead{align-items:flex-start}
+ .pagehead h1{font-size:22px}
+ .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .card{padding:12px;min-width:0}
+ .metric{font-size:21px}
+ .panel{padding:13px;margin-bottom:12px}
+ .formgrid,.split{grid-template-columns:minmax(0,1fr)}
+ .wide{grid-column:auto}
+ input,select,textarea{font-size:16px;min-height:48px}
+ .actions{display:grid;grid-template-columns:1fr}
+ .actions button,.pagehead button{width:100%;min-height:48px}
+ .tablewrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+ table{width:max-content;min-width:100%;font-size:12px}
+ th,td{padding:10px 11px}
+ .split{gap:0}
+ #toast{left:10px;right:10px;bottom:10px;max-width:none}
+}
+@media(max-width:360px){main{padding:9px}.card{padding:9px}.metric{font-size:19px}}
 </style>
 </head>
 <body>
@@ -185,6 +219,7 @@ th,td{padding:7px}
 <div><label for="outQuantity">Quantity taken *</label><input id="outQuantity" type="number" min="0.001" step="0.001"></div>
 <div><label for="outDepartment">Department taking material *</label><select id="outDepartment"></select></div>
 <div><label for="outPerson">Person taking material *</label><input id="outPerson" placeholder="Employee name"></div>
+<div><label for="outReference">Bill / Job / Reference</label><input id="outReference" placeholder="Optional reference"></div>
 <div class="wide"><label for="outDescription">Description</label><textarea id="outDescription"></textarea></div>
 </div>
 <div class="actions"><button id="stockOutBtn" onclick="recordStockOut()">Save Stock Out</button></div>
@@ -197,7 +232,7 @@ th,td{padding:7px}
 <div class="panel">
 <div class="toolbar"><input id="inventorySearch" type="search" placeholder="Search item…" oninput="renderInventory()"></div>
 <div class="tablewrap">
-<table><thead><tr><th>Item</th><th>Unit</th><th>Available quantity</th><th>Average purchase cost</th><th>Stock value</th></tr></thead>
+<table><thead><tr><th>Item / Part</th><th>Type</th><th>Unit</th><th>Available quantity</th><th>Average purchase cost</th><th>Stock value</th></tr></thead>
 <tbody id="inventoryRows"></tbody></table>
 </div>
 </div>
@@ -266,31 +301,42 @@ th,td{padding:7px}
 <option value="meters">Meters</option>
 <option value="kg">Kilograms</option>
 </select></div>
-<div><label>Unit cost</label><input id="spCost" type="number" min="0" step="0.01" value="0"></div>
-<div><label>Opening quantity</label><input id="spOpeningQty" type="number" min="0" step="0.001" value="0"></div>
 <div class="wide"><label>Specifications / description</label><textarea id="spSpecs" placeholder="Brand, dimensions, machine reference..."></textarea></div>
 </div>
 <div class="actions"><button id="spCreateBtn" onclick="createSparePart()">Add Spare Part</button></div>
 <div id="spCreateStatus" class="status"></div>
-<p class="hint">Part numbers must be unique. Opening quantity is recorded in the movement history.</p>
+<p class="hint">Part numbers must be unique. Add quantity and purchase cost in Spare Part Stock In below.</p>
 </div>
 
+<div class="split">
 <div class="panel">
-<h3>Record Spare Part Movement</h3>
+<h3>Spare Part Stock In</h3>
+<p class="hint">Receive a part against its supplier bill or invoice.</p>
 <div class="formgrid">
-<div><label>Spare part *</label><select id="spMovePart"><option value="">Choose a part</option></select></div>
-<div><label>Movement *</label>
-<select id="spMoveType"><option value="IN">Stock In</option><option value="OUT">Stock Out</option></select></div>
-<div><label>Quantity *</label><input id="spMoveQty" type="number" min="0.001" step="0.001"></div>
-<div><label>Unit cost (Stock In)</label><input id="spMoveCost" type="number" min="0" step="0.01" value="0"></div>
-<div id="spDepartmentWrap"><label>Department (required for Stock Out)</label><select id="spMoveDepartment"><option value="">Choose department</option></select></div>
-<div id="spPersonWrap"><label>Person taking part (required for Stock Out)</label><input id="spMovePerson" placeholder="Employee name"></div>
-<div><label>Supplier</label><input id="spSupplier" placeholder="Supplier name"></div>
-<div><label>Invoice / Reference</label><input id="spReference" placeholder="Bill or reference number"></div>
-<div class="wide"><label>Description / notes</label><textarea id="spMoveNotes"></textarea></div>
+<div class="wide"><label>Spare part *</label><select id="spInPart"><option value="">Choose a part</option></select></div>
+<div><label>Quantity received *</label><input id="spInQty" type="number" min="0.001" step="0.001" placeholder="Quantity"></div>
+<div><label>Unit purchase cost *</label><input id="spInCost" type="number" min="0" step="0.01" placeholder="Cost per unit"></div>
+<div><label>Supplier</label><input id="spInSupplier" placeholder="Supplier name"></div>
+<div><label>Bill / Invoice number</label><input id="spInReference" placeholder="Bill or invoice number"></div>
+<div class="wide"><label>Description</label><textarea id="spInNotes" placeholder="Purchase details..."></textarea></div>
 </div>
-<div class="actions"><button id="spMoveBtn" onclick="recordSparePartMovement()">Save Movement</button></div>
-<div id="spMoveStatus" class="status"></div>
+<div class="actions"><button id="spInBtn" onclick="recordSparePartIn()">Save Spare Part Stock In</button></div>
+<div id="spInStatus" class="status"></div>
+</div>
+<div class="panel">
+<h3>Spare Part Stock Out</h3>
+<p class="hint">Issue a part to a department and record who received it.</p>
+<div class="formgrid">
+<div class="wide"><label>Spare part *</label><select id="spOutPart"><option value="">Choose a part</option></select></div>
+<div><label>Quantity issued *</label><input id="spOutQty" type="number" min="0.001" step="0.001" placeholder="Quantity"></div>
+<div><label>Department *</label><select id="spOutDepartment"><option value="">Choose department</option></select></div>
+<div><label>Person taking part *</label><input id="spOutPerson" placeholder="Employee name"></div>
+<div><label>Job / Reference number</label><input id="spOutReference" placeholder="Job or reference number"></div>
+<div class="wide"><label>Description / reason</label><textarea id="spOutNotes" placeholder="Machine, purpose or issue details..."></textarea></div>
+</div>
+<div class="actions"><button id="spOutBtn" onclick="recordSparePartOut()">Save Spare Part Stock Out</button></div>
+<div id="spOutStatus" class="status"></div>
+</div>
 </div>
 
 <div class="panel">
@@ -304,14 +350,10 @@ th,td{padding:7px}
 </div>
 </div>
 
-<div class="panel">
-<h3>Spare Part Movement History</h3>
-<div class="tablewrap">
-<table>
-<thead><tr><th>Date &amp; Time</th><th>Part Number</th><th>Part</th><th>Movement</th><th>Quantity</th><th>Cost</th><th>Department</th><th>Person</th><th>Supplier / Reference</th></tr></thead>
-<tbody id="spHistoryRows"></tbody>
-</table>
-</div>
+<div class="panel" id="spDetailsPanel">
+<h3>Spare Part Details</h3>
+<p class="hint" id="spDetailsHint">Select a spare part from the register to view its specifications and issue details.</p>
+<div id="spDetailsContent"></div>
 </div>
 </section>
 
@@ -542,6 +584,17 @@ async function recordStockIn(){
  finally{$("stockInBtn").disabled=false;}
 }
 
+// When an existing item is selected for issue, suggest its latest receipt reference.
+$("outItemName").addEventListener("change",()=>{
+ const item=findItemByName($("outItemName").value);
+ if(!item)return;
+ const latest=transactions.find(t=>t.item_id===item.id&&t.movement_type==="IN");
+ if(latest){
+  if(!$("outReference").value.trim())$("outReference").value=latest.invoice_number||latest.reference||"";
+  if(!$("outDescription").value.trim()&&item.description)$("outDescription").value=item.description;
+ }
+});
+
 async function recordStockOut(){
  if(!canMove())return toast("You do not have permission to issue stock.");
 
@@ -550,6 +603,7 @@ async function recordStockOut(){
  let dept=$("outDepartment").value;
  let person=$("outPerson").value.trim();
  let desc=$("outDescription").value.trim();
+ let reference=$("outReference").value.trim();
 
  if(!name||!Number.isFinite(qty)||qty<=0||!dept||!person)
   return status("outStatus","Enter item name, quantity, department and person.");
@@ -566,10 +620,10 @@ async function recordStockOut(){
    p_movement_type:"OUT",
    p_quantity:qty,
    p_department_id:dept,
-   p_reference:null,
+   p_reference:reference||null,
    p_notes:desc||null,
    p_supplier_name:null,
-   p_invoice_number:null,
+   p_invoice_number:reference||null,
    p_unit_price:0,
    p_issued_to:person,
    p_purpose:desc||null,
@@ -578,7 +632,7 @@ async function recordStockOut(){
   });
   if(r.error)throw r.error;
 
-  ["outItemName","outQuantity","outDepartment","outPerson","outDescription"].forEach(id=>$(id).value="");
+  ["outItemName","outQuantity","outDepartment","outPerson","outReference","outDescription"].forEach(id=>$(id).value="");
   status("outStatus","Material issue saved.");
   toast("Stock Out saved.");
   await loadAll();
@@ -586,17 +640,50 @@ async function recordStockOut(){
  finally{$("stockOutBtn").disabled=false;}
 }
 
-function renderInventory(){
- let q=($("inventorySearch")?.value||"").toLowerCase();
- let rows=balances.filter(b=>b.is_active!==false&&
-  (String(b.name||"").toLowerCase().includes(q)||String(b.item_code||"").toLowerCase().includes(q)));
+function editDistance(a,b){
+ const row=Array.from({length:b.length+1},(_,i)=>i);
+ for(let i=1;i<=a.length;i++){
+  let prev=row[0];row[0]=i;
+  for(let j=1;j<=b.length;j++){
+   const old=row[j];row[j]=Math.min(row[j]+1,row[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));prev=old;
+  }
+ }
+ return row[b.length];
+}
+function searchScore(query, values){
+ const q=query.toLowerCase().trim();
+ if(!q)return 1;
+ const words=values.filter(Boolean).join(" ").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+ const joined=words.join(" ");
+ if(joined.includes(q))return joined.startsWith(q)?100:80;
+ const queryWords=q.split(/\s+/).filter(Boolean);
+ let score=0;
+ for(const qw of queryWords){
+  if(words.some(w=>w.startsWith(qw)||qw.startsWith(w))){score+=65;continue;}
+  const best=Math.min(...words.map(w=>editDistance(qw,w)));
+  const limit=qw.length>=7?2:1;
+  if(best<=limit)score+=45;
+ }
+ return queryWords.length?score/queryWords.length:0;
+}
 
- $("inventoryRows").innerHTML=rows.map(b=>{
-  let cost=avgCosts[b.item_id||b.id]||0;
-  return '<tr><td><b>'+safe(b.name)+'</b><br><span class="muted small">'+safe(b.item_code||"")+'</span></td>'+
-   '<td>'+safe(b.unit||"")+'</td><td>'+n(b.current_stock)+'</td>'+
-   '<td>'+cash(cost)+'</td><td>'+cash(Number(b.current_stock||0)*cost)+'</td></tr>';
- }).join("")||'<tr><td colspan="5" class="empty">No inventory items found.</td></tr>';
+function renderInventory(){
+ const q=$("inventorySearch")?.value||"";
+ const normal=balances.filter(b=>b.is_active!==false).map(b=>({
+  key:"normal-"+(b.item_id||b.id),name:b.name||"Unnamed item",code:b.item_code||"",kind:"General Stock",
+  unit:b.unit||"",qty:Number(b.current_stock||0),cost:Number(avgCosts[b.item_id||b.id]||0),
+  search:[b.name,b.item_code,b.unit,"general stock"]
+ }));
+ const sp=spareParts.map(p=>({
+  key:"spare-"+p.id,name:p.name,code:p.part_number,kind:"Spare Part",unit:p.unit||"",
+  qty:Number(p.quantity||0),cost:Number(p.unit_cost||0),
+  search:[p.part_number,p.name,p.category,p.part_type,p.specifications,p.unit,"spare part"]
+ }));
+ const rows=[...normal,...sp].map(x=>({...x,score:searchScore(q,x.search)}))
+  .filter(x=>!q||x.score>0).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
+ $("inventoryRows").innerHTML=rows.map(x=>
+  '<tr><td><b>'+safe(x.name)+'</b><br><span class="muted small">'+safe(x.code)+'</span></td>'+  '<td>'+safe(x.kind)+'</td><td>'+safe(x.unit)+'</td><td>'+n(x.qty)+'</td>'+  '<td>'+cash(x.cost)+'</td><td>'+cash(x.qty*x.cost)+'</td></tr>'
+ ).join("")||'<tr><td colspan="6" class="empty">No matching inventory items or spare parts found.</td></tr>';
 }
 
 async function addDepartment(){
@@ -704,184 +791,131 @@ async function loadSpareParts(){
  const [p,t]=await Promise.all([
   db.from("spare_parts").select("*").order("category").order("part_number"),
   db.from("spare_part_transactions")
-   .select("*,spare_parts(part_number,name),departments(name)")
-   .order("created_at",{ascending:false}).limit(300)
+   .select("*,departments(id,name)")
+   .order("created_at",{ascending:false}).limit(1000)
  ]);
  if(p.error)throw p.error;
  if(t.error)throw t.error;
  spareParts=p.data||[];
  sparePartTransactions=t.data||[];
  renderSpareParts();
+ renderInventory();
+}
+
+function fillSparePartSelectors(){
+ const opts='<option value="">Choose a part</option>'+spareParts.map(p=>
+  '<option value="'+safe(p.id)+'">'+safe(p.part_number)+' — '+safe(p.name)+' ('+n(p.quantity)+' '+safe(p.unit)+')</option>'
+ ).join("");
+ ["spInPart","spOutPart"].forEach(id=>$(id).innerHTML=opts);
+ $("spOutDepartment").innerHTML='<option value="">Choose department</option>'+departments.map(d=>
+  '<option value="'+safe(d.id)+'">'+safe(d.name)+'</option>'
+ ).join("");
 }
 
 function renderSpareParts(){
- const search=($("spSearch").value||"").trim().toLowerCase();
-
- const filtered=spareParts.filter(p=>
-  [p.part_number,p.name,p.category,p.part_type,p.specifications]
-   .some(v=>String(v||"").toLowerCase().includes(search))
- );
-
+ const q=$("spSearch").value||"";
+ const filtered=spareParts.map(p=>({...p,score:searchScore(q,[p.part_number,p.name,p.category,p.part_type,p.specifications,p.unit])}))
+  .filter(p=>!q||p.score>0).sort((a,b)=>b.score-a.score||a.part_number.localeCompare(b.part_number));
  $("spCount").textContent=spareParts.length;
  $("spQty").textContent=n(spareParts.reduce((s,p)=>s+Number(p.quantity||0),0));
  $("spValue").textContent=cash(spareParts.reduce((s,p)=>s+Number(p.quantity||0)*Number(p.unit_cost||0),0));
  $("spCategories").textContent=new Set(spareParts.map(p=>p.category)).size;
-
- $("spMovePart").innerHTML='<option value="">Choose a part</option>'+
-  spareParts.map(p=>'<option value="'+safe(p.id)+'">'+safe(p.part_number)+' — '+safe(p.name)+' ('+n(p.quantity)+' '+safe(p.unit)+')</option>').join("");
-
- $("spMoveDepartment").innerHTML='<option value="">Choose department</option>'+
-  departments.map(d=>'<option value="'+safe(d.id)+'">'+safe(d.name)+'</option>').join("");
-
+ fillSparePartSelectors();
  $("spRows").innerHTML=filtered.map(p=>
-  '<tr><td><b>'+safe(p.part_number)+'</b></td>'+
-  '<td>'+safe(p.name)+'</td><td>'+safe(p.category)+'</td>'+
-  '<td>'+safe(p.part_type||"—")+'</td>'+
-  '<td>'+n(p.quantity)+' '+safe(p.unit)+'</td>'+
-  '<td>'+cash(p.unit_cost)+'</td>'+
-  '<td>'+cash(Number(p.quantity)*Number(p.unit_cost))+'</td></tr>'
- ).join("")||'<tr><td colspan="7" class="empty">No spare parts found.</td></tr>';
+  '<tr class="sp-row" data-id="'+safe(p.id)+'" tabindex="0" role="button" aria-label="View '+safe(p.name)+' details">'+
+  '<td><b>'+safe(p.part_number)+'</b></td><td>'+safe(p.name)+'</td><td>'+safe(p.category)+'</td>'+  '<td>'+safe(p.part_type||"—")+'</td><td>'+n(p.quantity)+' '+safe(p.unit)+'</td>'+  '<td>'+cash(p.unit_cost)+'</td><td>'+cash(Number(p.quantity)*Number(p.unit_cost))+'</td></tr>'
+ ).join("")||'<tr><td colspan="7" class="empty">No matching spare parts found.</td></tr>';
+ document.querySelectorAll(".sp-row").forEach(row=>{
+  const open=()=>showSparePartDetails(row.dataset.id);
+  row.addEventListener("click",open);
+  row.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open();}});
+ });
+}
 
- $("spHistoryRows").innerHTML=sparePartTransactions.map(t=>
-  '<tr><td>'+dt(t.created_at)+'</td>'+
-  '<td>'+safe(t.spare_parts?.part_number||"—")+'</td>'+
-  '<td>'+safe(t.spare_parts?.name||"—")+'</td>'+
-  '<td>'+safe(t.movement_type)+'</td>'+
-  '<td>'+n(t.quantity)+'</td>'+
-  '<td>'+cash(t.unit_cost)+'</td>'+
-  '<td>'+safe(t.departments?.name||"—")+'</td>'+
-  '<td>'+safe(t.issued_to||"—")+'</td>'+
-  '<td>'+safe([t.supplier_name,t.reference].filter(Boolean).join(" / ")||"—")+'</td></tr>'
- ).join("")||'<tr><td colspan="9" class="empty">No spare part movements yet.</td></tr>';
+function showSparePartDetails(id){
+ const p=spareParts.find(x=>x.id===id);
+ if(!p)return;
+ const movements=sparePartTransactions.filter(t=>t.spare_part_id===id);
+ const issues=movements.filter(t=>t.movement_type==="OUT");
+ $("spDetailsHint").textContent=p.part_number+" · "+p.name;
+ $("spDetailsContent").innerHTML=
+  '<div class="cards">'+
+  '<div class="card"><div class="muted">Available quantity</div><div class="metric">'+n(p.quantity)+' '+safe(p.unit)+'</div></div>'+  '<div class="card"><div class="muted">Current unit cost</div><div class="metric">'+cash(p.unit_cost)+'</div></div>'+  '<div class="card"><div class="muted">Stock value</div><div class="metric">'+cash(Number(p.quantity)*Number(p.unit_cost))+'</div></div>'+  '<div class="card"><div class="muted">Total issues recorded</div><div class="metric">'+n(issues.reduce((a,t)=>a+Number(t.quantity||0),0))+'</div></div></div>'+  '<p><b>Category:</b> '+safe(p.category)+' &nbsp; <b>Type / Size:</b> '+safe(p.part_type||"—")+'</p>'+  '<p><b>Specifications:</b> '+safe(p.specifications||p.description||"—")+'</p>'+  '<h3>Department issue details</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Department</th><th>Person</th><th>Quantity</th><th>Unit cost</th><th>Reference / Notes</th></tr></thead><tbody>'+  (issues.map(t=>'<tr><td>'+dt(t.created_at)+'</td><td>'+safe(t.departments?.name||"—")+'</td><td>'+safe(t.issued_to||"—")+'</td><td>'+n(t.quantity)+'</td><td>'+cash(t.unit_cost)+'</td><td>'+safe([t.reference,t.notes].filter(Boolean).join(" · ")||"—")+'</td></tr>').join("")||'<tr><td colspan="6" class="empty">No department issues for this part yet.</td></tr>')+  '</tbody></table></div>';
+ $("spDetailsPanel").scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 
 async function createSparePart(){
  if(!canMove())return status("spCreateStatus","You do not have permission to add spare parts.");
-
  const part_number=$("spNumber").value.trim();
  const name=$("spName").value.trim();
  const category=$("spCategory").value;
  const part_type=$("spType").value.trim();
  const unit=$("spUnit").value;
- const unit_cost=Number($("spCost").value||0);
- const quantity=Number($("spOpeningQty").value||0);
  const specifications=$("spSpecs").value.trim();
-
- if(!part_number||!name||!Number.isFinite(unit_cost)||unit_cost<0||
-    !Number.isFinite(quantity)||quantity<0)
-  return status("spCreateStatus","Enter a part number, name and valid cost and quantity.");
-
+ if(!part_number||!name)return status("spCreateStatus","Enter a unique part number and part name.");
  $("spCreateBtn").disabled=true;
  status("spCreateStatus","Saving spare part…");
-
- let createdId=null;
-
  try{
   const inserted=await db.from("spare_parts").insert({
-   part_number,name,category,part_type:part_type||null,unit,
-   unit_cost:quantity>0?0:unit_cost,
-   quantity:0,
-   specifications:specifications||null,
-   description:specifications||null,
-   created_by:user.id
+   part_number,name,category,part_type:part_type||null,unit,unit_cost:0,quantity:0,
+   specifications:specifications||null,description:specifications||null,created_by:user.id
   }).select().single();
-
   if(inserted.error)throw inserted.error;
-  createdId=inserted.data.id;
-
-  if(quantity>0){
-   const movement=await db.rpc("record_spare_part_movement",{
-    p_spare_part_id:createdId,
-    p_movement_type:"IN",
-    p_quantity:quantity,
-    p_unit_cost:unit_cost,
-    p_department_id:null,
-    p_issued_to:null,
-    p_supplier_name:null,
-    p_reference:"Opening stock",
-    p_notes:"Opening quantity"
-   });
-   if(movement.error){
-    throw new Error("Part record was created, but opening stock failed: "+movement.error.message+
-     ". The part remains in the register with zero quantity. Add its stock using Stock In.");
-   }
-  }else if(unit_cost>0){
-   const update=await db.from("spare_parts").update({unit_cost}).eq("id",createdId);
-   if(update.error)throw update.error;
-  }
-
   ["spNumber","spName","spType","spSpecs"].forEach(id=>$(id).value="");
-  $("spCost").value="0";
-  $("spOpeningQty").value="0";
-
-  status("spCreateStatus","Spare part added successfully.");
+  $("spCategory").value="Bearings";$("spUnit").value="pcs";
+  status("spCreateStatus","Spare part added. Now record its quantity in Spare Part Stock In.");
   toast("Spare part added.");
   await loadSpareParts();
-
- }catch(e){
-  status("spCreateStatus",e.message||"Could not add spare part.");
- }finally{
-  $("spCreateBtn").disabled=false;
- }
+ }catch(e){status("spCreateStatus",e.message||"Could not add spare part.");}
+ finally{$("spCreateBtn").disabled=false;}
 }
 
-async function recordSparePartMovement(){
- if(!canMove())return status("spMoveStatus","You do not have permission to record movements.");
-
- const id=$("spMovePart").value;
- const type=$("spMoveType").value;
- const quantity=Number($("spMoveQty").value);
- const unit_cost=Number($("spMoveCost").value||0);
- const department=$("spMoveDepartment").value||null;
- const person=$("spMovePerson").value.trim();
- const supplier=$("spSupplier").value.trim();
- const reference=$("spReference").value.trim();
- const notes=$("spMoveNotes").value.trim();
-
- if(!id||!Number.isFinite(quantity)||quantity<=0||
-    !Number.isFinite(unit_cost)||unit_cost<0)
-  return status("spMoveStatus","Choose a part and enter valid quantity and cost.");
-
- if(type==="OUT"&&(!department||!person))
-  return status("spMoveStatus","Select department and person taking the part.");
-
- $("spMoveBtn").disabled=true;
- status("spMoveStatus","Saving movement…");
-
+async function saveSpareMovement(data,statusId,buttonId,successMessage){
+ $(buttonId).disabled=true;status(statusId,"Saving movement…");
  try{
-  const result=await db.rpc("record_spare_part_movement",{
-   p_spare_part_id:id,
-   p_movement_type:type,
-   p_quantity:quantity,
-   p_unit_cost:unit_cost,
-   p_department_id:type==="OUT"?department:null,
-   p_issued_to:type==="OUT"?person:null,
-   p_supplier_name:type==="IN"?(supplier||null):null,
-   p_reference:reference||null,
-   p_notes:notes||null
-  });
-
+  const result=await db.rpc("record_spare_part_movement",data);
   if(result.error)throw result.error;
-
-  ["spMoveQty","spMovePerson","spSupplier","spReference","spMoveNotes"].forEach(id=>$(id).value="");
-  $("spMoveCost").value="0";
-  $("spMoveDepartment").value="";
-
-  status("spMoveStatus","Spare part movement saved.");
-  toast("Spare part movement saved.");
-  await loadSpareParts();
-
- }catch(e){
-  status("spMoveStatus",e.message||"Could not save movement.");
- }finally{
-  $("spMoveBtn").disabled=false;
- }
+  status(statusId,successMessage);toast(successMessage);
+  try{await loadSpareParts();}catch(refreshError){toast("Movement saved, but refresh failed: "+refreshError.message);}
+  return true;
+ }catch(e){status(statusId,e.message||"Could not save movement.");return false;}
+ finally{$(buttonId).disabled=false;}
 }
 
-$("spMoveType").addEventListener("change",()=>{
- const isOut=$("spMoveType").value==="OUT";
- $("spDepartmentWrap").style.opacity=isOut?"1":".55";
- $("spPersonWrap").style.opacity=isOut?"1":".55";
+async function recordSparePartIn(){
+ if(!canMove())return status("spInStatus","You do not have permission to receive spare parts.");
+ const id=$("spInPart").value,quantity=Number($("spInQty").value),unit_cost=Number($("spInCost").value);
+ const supplier=$("spInSupplier").value.trim(),reference=$("spInReference").value.trim(),notes=$("spInNotes").value.trim();
+ if(!id||!Number.isFinite(quantity)||quantity<=0||!Number.isFinite(unit_cost)||unit_cost<0)
+  return status("spInStatus","Choose a part and enter a valid quantity and unit cost.");
+ const ok=await saveSpareMovement({p_spare_part_id:id,p_movement_type:"IN",p_quantity:quantity,p_unit_cost:unit_cost,
+  p_department_id:null,p_issued_to:null,p_supplier_name:supplier||null,p_reference:reference||null,p_notes:notes||null},
+  "spInStatus","spInBtn","Spare part stock received successfully.");
+ if(ok)["spInQty","spInCost","spInSupplier","spInReference","spInNotes"].forEach(x=>$(x).value="");
+}
+
+async function recordSparePartOut(){
+ if(!canMove())return status("spOutStatus","You do not have permission to issue spare parts.");
+ const id=$("spOutPart").value,quantity=Number($("spOutQty").value),department=$("spOutDepartment").value;
+ const person=$("spOutPerson").value.trim(),reference=$("spOutReference").value.trim(),notes=$("spOutNotes").value.trim();
+ const part=spareParts.find(p=>p.id===id);
+ if(!id||!Number.isFinite(quantity)||quantity<=0||!department||!person)
+  return status("spOutStatus","Choose a part, enter quantity, department and person.");
+ if(part&&quantity>Number(part.quantity))return status("spOutStatus","Not enough stock. Available: "+n(part.quantity)+" "+part.unit);
+ const ok=await saveSpareMovement({p_spare_part_id:id,p_movement_type:"OUT",p_quantity:quantity,
+  p_unit_cost:Number(part?.unit_cost||0),p_department_id:department,p_issued_to:person,
+  p_supplier_name:null,p_reference:reference||null,p_notes:notes||null},
+  "spOutStatus","spOutBtn","Spare part stock issued successfully.");
+ if(ok){["spOutQty","spOutPerson","spOutReference","spOutNotes"].forEach(x=>$(x).value="");$("spOutDepartment").value="";}
+}
+
+$("spInPart").addEventListener("change",()=>{
+ const p=spareParts.find(x=>x.id===$("spInPart").value);
+ if(p){$("spInCost").value=Number(p.unit_cost||0).toFixed(2);}
+});
+$("spOutPart").addEventListener("change",()=>{
+ const p=spareParts.find(x=>x.id===$("spOutPart").value);
+ if(p){$("spOutNotes").value="Part: "+p.part_number+" · "+p.name+" · "+(p.part_type||p.category);}
 });
 
 /* NAVIGATION */
@@ -912,3 +946,5 @@ db.auth.onAuthStateChange(event=>{
 </script>
 </body>
 </html>
+
+```
