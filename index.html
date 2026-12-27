@@ -1,0 +1,332 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MILLSTORE | Inventory Management</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#0b1018;--panel:#121b27;--panel2:#192535;--line:#273548;--text:#edf4fc;--muted:#91a2b7;--cyan:#22d9ff;--green:#38d996;--red:#ff6177}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Segoe UI,Arial,sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer;border:0;border-radius:9px;padding:11px 16px;background:var(--cyan);color:#06131a;font-weight:700}
+button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+button.danger{background:#482331;color:#ffb8c2}
+input,select{width:100%;padding:12px;background:#0c1420;border:1px solid var(--line);border-radius:9px;color:var(--text);outline:none}
+input:focus,select:focus{border-color:var(--cyan)}
+label{display:block;color:var(--muted);font-size:12px;margin:12px 0 6px}
+h1,h2,h3,p{margin-top:0}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+#login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.login-card{width:min(420px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:30px}
+.logo{font-size:25px;font-weight:900;letter-spacing:3px;color:var(--cyan)}
+#app{display:none;min-height:100vh}
+header{height:68px;padding:0 24px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;background:#0d1520;position:sticky;top:0;z-index:5}
+.header-right{display:flex;align-items:center;gap:12px}
+.layout{display:grid;grid-template-columns:225px 1fr;min-height:calc(100vh - 68px)}
+aside{background:#0e1722;border-right:1px solid var(--line);padding:20px 14px}
+.nav-label{font-size:11px;color:var(--muted);padding:12px 10px 7px;letter-spacing:1px}
+.nav{width:100%;text-align:left;background:transparent;color:var(--muted);margin:3px 0;font-weight:500}
+.nav.active,.nav:hover{background:var(--panel2);color:var(--cyan)}
+main{padding:28px;min-width:0;max-width:1500px;width:100%;margin:auto}
+.page{display:none}.page.active{display:block}
+.page-head{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:22px;flex-wrap:wrap}
+.page-head h1{font-size:25px;margin:0}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-bottom:22px}
+.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:19px}
+.card .muted{font-size:13px}.number{font-size:27px;font-weight:800;margin-top:10px}
+.panel{margin-bottom:18px}
+.panel h3{font-size:16px;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+.form-grid .wide{grid-column:1/-1}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:13px}
+th,td{text-align:left;padding:13px 12px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:600}
+.empty{text-align:center;color:var(--muted);padding:30px}
+.tag{display:inline-block;border-radius:20px;padding:5px 9px;font-size:11px;background:#163a36;color:var(--green)}
+.tag.low{background:#482331;color:#ffb8c2}
+.status{margin-top:13px;font-size:13px;color:var(--muted);min-height:18px}
+.toolbar{display:flex;gap:10px;margin-bottom:15px;flex-wrap:wrap}
+.toolbar input{max-width:330px}
+#toast{position:fixed;bottom:20px;right:20px;background:var(--panel2);border:1px solid var(--line);padding:14px 18px;border-radius:10px;display:none;z-index:20;max-width:90vw}
+@media(max-width:850px){.layout{grid-template-columns:1fr}aside{display:flex;overflow-x:auto;padding:9px;border-right:0;border-bottom:1px solid var(--line)}.nav-label{display:none}.nav{white-space:nowrap;width:auto;margin:0 3px;padding:10px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:18px}}
+@media(max-width:520px){header{padding:0 13px}.logo{font-size:19px}main{padding:14px}.cards{gap:9px}.card{padding:13px}.number{font-size:22px}.grid2,.form-grid{grid-template-columns:1fr}.form-grid .wide{grid-column:auto}.page-head h1{font-size:21px}}
+</style>
+</head>
+<body>
+
+<section id="login">
+ <div class="login-card">
+  <div class="logo">MILLSTORE</div>
+  <p class="muted" style="margin-top:8px">Mill Inventory Management System</p>
+  <h2 style="margin-top:28px">Welcome back</h2>
+  <label>Email</label>
+  <input id="email" type="email" placeholder="Your email">
+  <label>Password</label>
+  <input id="password" type="password" placeholder="Your password">
+  <button style="width:100%;margin-top:20px" onclick="login()">Sign in</button>
+  <div id="loginStatus" class="status"></div>
+ </div>
+</section>
+
+<div id="app">
+<header>
+ <div class="logo">MILLSTORE</div>
+ <div class="header-right">
+  <span id="userLabel" class="muted small"></span>
+  <button class="secondary" onclick="logout()">Logout</button>
+ </div>
+</header>
+<div class="layout">
+<aside>
+ <div class="nav-label">WORKSPACE</div>
+ <button class="nav active" data-page="dashboard">▦ Dashboard</button>
+ <button class="nav" data-page="items">▤ Items</button>
+ <button class="nav" data-page="movement">⇅ Stock movement</button>
+ <button class="nav" data-page="history">◷ Transaction history</button>
+ <button class="nav" data-page="reports">▥ Reports</button>
+ <div class="nav-label">MANAGEMENT</div>
+ <button class="nav" data-page="categories">▧ Categories</button>
+ <button class="nav" data-page="departments">⌂ Departments</button>
+</aside>
+
+<main>
+<section class="page active" id="page-dashboard">
+ <div class="page-head"><h1>Dashboard</h1><span class="muted small" id="today"></span></div>
+ <div class="cards">
+  <div class="card"><div class="muted">Total items</div><div class="number" id="totalItems">0</div></div>
+  <div class="card"><div class="muted">Stock units</div><div class="number" id="totalStock">0</div></div>
+  <div class="card"><div class="muted">Low stock items</div><div class="number" id="lowItems">0</div></div>
+  <div class="card"><div class="muted">Transactions</div><div class="number" id="totalTransactions">0</div></div>
+ </div>
+ <div class="grid2">
+  <div class="panel"><h3>Low stock alerts</h3><div id="lowList" class="muted small">Loading...</div></div>
+  <div class="panel"><h3>Recent activity</h3><div id="recentList" class="muted small">Loading...</div></div>
+ </div>
+</section>
+
+<section class="page" id="page-items">
+ <div class="page-head"><h1>Item management</h1><button onclick="showItemForm()">+ Add item</button></div>
+ <div class="panel" id="itemForm" style="display:none">
+  <h3 id="itemFormTitle">New item</h3>
+  <div class="form-grid">
+   <div><label>Item code *</label><input id="itemCode" placeholder="e.g. ELE-001"></div>
+   <div><label>Item name *</label><input id="itemName" placeholder="Item name"></div>
+   <div><label>Category</label><select id="itemCategory"></select></div>
+   <div><label>Unit</label><select id="itemUnit"><option>pcs</option><option>kg</option><option>litre</option><option>meter</option><option>bag</option><option>box</option><option>roll</option><option>set</option></select></div>
+   <div><label>Reorder level</label><input id="itemReorder" type="number" min="0" step="0.001" value="0"></div>
+   <div class="wide"><label>Description</label><input id="itemDescription" placeholder="Optional details"></div>
+  </div>
+  <div class="actions"><button onclick="saveItem()">Save item</button><button class="secondary" onclick="hideItemForm()">Cancel</button></div>
+  <div id="itemStatus" class="status"></div>
+ </div>
+ <div class="panel">
+  <div class="toolbar"><input id="itemSearch" placeholder="Search code or item name..." oninput="renderItems()"></div>
+  <div class="table-wrap"><table><thead><tr><th>Code</th><th>Item</th><th>Category</th><th>Unit</th><th>Stock</th><th>Reorder</th><th>Status</th></tr></thead><tbody id="itemsTable"></tbody></table></div>
+ </div>
+</section>
+
+<section class="page" id="page-movement">
+ <div class="page-head"><h1>Stock movement</h1></div>
+ <div class="panel" style="max-width:700px">
+  <h3>Record stock in / stock out</h3>
+  <div class="form-grid">
+   <div><label>Movement type</label><select id="moveType"><option value="IN">Stock IN</option><option value="OUT">Stock OUT</option></select></div>
+   <div><label>Item *</label><select id="moveItem"></select></div>
+   <div><label>Quantity *</label><input id="moveQuantity" type="number" min="0.001" step="0.001" placeholder="Enter quantity"></div>
+   <div><label>Department</label><select id="moveDepartment"></select></div>
+   <div class="wide"><label>Reference / invoice number</label><input id="moveReference" placeholder="Optional reference"></div>
+   <div class="wide"><label>Notes</label><input id="moveNotes" placeholder="Optional notes"></div>
+  </div>
+  <div class="actions"><button onclick="recordMovement()">Save transaction</button></div>
+  <div id="moveStatus" class="status"></div>
+ </div>
+</section>
+
+<section class="page" id="page-history">
+ <div class="page-head"><h1>Transaction history</h1></div>
+ <div class="panel">
+  <div class="toolbar"><input id="historySearch" placeholder="Search item or reference..." oninput="renderHistory()"></div>
+  <div class="table-wrap"><table><thead><tr><th>Date</th><th>Item</th><th>Type</th><th>Quantity</th><th>Department</th><th>Reference</th><th>Notes</th></tr></thead><tbody id="historyTable"></tbody></table></div>
+ </div>
+</section>
+
+<section class="page" id="page-reports">
+ <div class="page-head"><h1>Stock report</h1><button onclick="exportCSV()">Export CSV</button></div>
+ <div class="panel">
+  <div class="table-wrap"><table><thead><tr><th>Code</th><th>Item</th><th>Category</th><th>Unit</th><th>Current stock</th><th>Reorder level</th><th>Status</th></tr></thead><tbody id="reportTable"></tbody></table></div>
+ </div>
+</section>
+
+<section class="page" id="page-categories">
+ <div class="page-head"><h1>Categories</h1></div>
+ <div class="panel" style="max-width:600px">
+  <label>New category name</label><input id="categoryName" placeholder="e.g. Electrical">
+  <div class="actions"><button onclick="addCategory()">Add category</button></div>
+  <div id="categoryList" style="margin-top:20px"></div>
+ </div>
+</section>
+
+<section class="page" id="page-departments">
+ <div class="page-head"><h1>Departments</h1></div>
+ <div class="panel" style="max-width:600px">
+  <label>New department name</label><input id="departmentName" placeholder="e.g. Spinning">
+  <div class="actions"><button onclick="addDepartment()">Add department</button></div>
+  <div id="departmentList" style="margin-top:20px"></div>
+ </div>
+</section>
+</main>
+</div>
+</div>
+<div id="toast"></div>
+
+<script>
+const SUPABASE_URL = "https://cqxhxuugzotslfhmpyqf.supabase.co";
+const SUPABASE_KEY = "sb_publishable_wUAIJdgeqywAC_aL889J9A_pAzoAKk1";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let currentUser = null;
+let currentRole = "viewer";
+let items = [], balances = [], categories = [], departments = [], transactions = [];
+let editingItem = null;
+
+const $ = id => document.getElementById(id);
+const safe = value => String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const number = value => Number(value || 0).toLocaleString(undefined,{maximumFractionDigits:3});
+const dateText = value => value ? new Date(value).toLocaleString() : "—";
+function toast(message){$("toast").textContent=message;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",3200)}
+function setStatus(id,message){$(id).textContent=message}
+
+async function login(){
+ const email=$("email").value.trim(),password=$("password").value;
+ setStatus("loginStatus","Signing in...");
+ const {data,error}=await db.auth.signInWithPassword({email,password});
+ if(error){setStatus("loginStatus",error.message);return}
+ await startApp(data.user);
+}
+async function logout(){await db.auth.signOut();location.reload()}
+
+async function startApp(user){
+ currentUser=user;
+ const {data:profile,error}=await db.from("profiles").select("role,full_name").eq("id",user.id).single();
+ if(error||!profile){$("loginStatus").textContent="Your profile was not found. Contact your administrator.";await db.auth.signOut();return}
+ currentRole=profile.role;
+ $("userLabel").textContent=(profile.full_name||user.email)+" · "+currentRole.replace("_"," ");
+ $("login").style.display="none";$("app").style.display="block";
+ $("today").textContent=new Date().toLocaleDateString();
+ await loadAll();
+}
+
+async function loadAll(){
+ const results=await Promise.all([
+  db.from("items").select("*").order("name"),
+  db.from("categories").select("*").order("name"),
+  db.from("departments").select("*").order("name"),
+  db.from("stock_balances").select("*").order("name"),
+  db.from("stock_transactions").select("*,items(name,item_code),departments(name)").order("created_at",{ascending:false}).limit(500)
+ ]);
+ for(let i=0;i<results.length;i++){if(results[i].error){toast(results[i].error.message);return}}
+ items=results[0].data||[];categories=results[1].data||[];departments=results[2].data||[];balances=results[3].data||[];transactions=results[4].data||[];
+ refreshUI();
+}
+function refreshUI(){
+ const low=balances.filter(x=>x.is_active&&Number(x.current_stock)<=Number(x.reorder_level));
+ $("totalItems").textContent=items.filter(x=>x.is_active).length;
+ $("totalStock").textContent=number(balances.reduce((a,x)=>a+Number(x.current_stock),0));
+ $("lowItems").textContent=low.length;
+ $("totalTransactions").textContent=transactions.length;
+ $("lowList").innerHTML=low.length?low.map(x=>`<p>${safe(x.name)} <span class="tag low">${number(x.current_stock)} ${safe(x.unit)}</span></p>`).join(""):"No low-stock items.";
+ $("recentList").innerHTML=transactions.slice(0,6).map(t=>`<p>${safe(t.items?.name||"Item")} · <span class="${t.movement_type==="IN"?"tag":"tag low"}">${t.movement_type}</span> ${number(t.quantity)}</p>`).join("")||"No transactions yet.";
+ renderItems();renderHistory();renderReport();renderCategories();renderDepartments();fillSelects();
+}
+function fillSelects(){
+ $("itemCategory").innerHTML='<option value="">No category</option>'+categories.map(c=>`<option value="${c.id}">${safe(c.name)}</option>`).join("");
+ $("moveItem").innerHTML=items.filter(i=>i.is_active).map(i=>`<option value="${i.id}">${safe(i.item_code)} — ${safe(i.name)}</option>`).join("");
+ $("moveDepartment").innerHTML='<option value="">No department</option>'+departments.map(d=>`<option value="${d.id}">${safe(d.name)}</option>`).join("");
+}
+function renderItems(){
+ const q=$("itemSearch").value.toLowerCase();
+ const rows=balances.filter(x=>x.is_active&&(x.name.toLowerCase().includes(q)||x.item_code.toLowerCase().includes(q)));
+ $("itemsTable").innerHTML=rows.map(x=>`<tr><td>${safe(x.item_code)}</td><td>${safe(x.name)}</td><td>${safe(categories.find(c=>c.id===x.category_id)?.name||"—")}</td><td>${safe(x.unit)}</td><td>${number(x.current_stock)}</td><td>${number(x.reorder_level)}</td><td>${Number(x.current_stock)<=Number(x.reorder_level)?'<span class="tag low">Low stock</span>':'<span class="tag">Available</span>'}</td></tr>`).join("")||'<tr><td colspan="7" class="empty">No items found</td></tr>';
+}
+function showItemForm(id=null){
+ if(!["admin","store_manager"].includes(currentRole)){toast("You don't have permission to manage items.");return}
+ editingItem=id?items.find(x=>x.id===id):null;
+ $("itemFormTitle").textContent=editingItem?"Edit item":"New item";
+ $("itemCode").value=editingItem?.item_code||"";
+ $("itemName").value=editingItem?.name||"";
+ $("itemCategory").value=editingItem?.category_id||"";
+ $("itemUnit").value=editingItem?.unit||"pcs";
+ $("itemReorder").value=editingItem?.reorder_level||0;
+ $("itemDescription").value=editingItem?.description||"";
+ $("itemCode").disabled=!!editingItem;
+ $("itemForm").style.display="block";
+}
+function hideItemForm(){$("itemForm").style.display="none";editingItem=null}
+async function saveItem(){
+ const code=$("itemCode").value.trim(),name=$("itemName").value.trim(),reorder=Number($("itemReorder").value);
+ if(!code||!name||!Number.isFinite(reorder)||reorder<0){setStatus("itemStatus","Enter a valid item code, name and reorder level.");return}
+ const payload={item_code:code,name,category_id:$("itemCategory").value||null,unit:$("itemUnit").value,reorder_level:reorder,description:$("itemDescription").value.trim()};
+ const result=editingItem?await db.from("items").update(payload).eq("id",editingItem.id):await db.from("items").insert(payload);
+ if(result.error){setStatus("itemStatus",result.error.message);return}
+ toast("Item saved successfully");hideItemForm();await loadAll();
+}
+async function recordMovement(){
+ const itemId=$("moveItem").value,type=$("moveType").value,quantity=Number($("moveQuantity").value);
+ if(!itemId||!Number.isFinite(quantity)||quantity<=0){setStatus("moveStatus","Select an item and enter a quantity greater than zero.");return}
+ setStatus("moveStatus","Saving transaction...");
+ const {error}=await db.rpc("record_stock_movement",{
+  p_item_id:itemId,p_movement_type:type,p_quantity:quantity,
+  p_department_id:$("moveDepartment").value||null,
+  p_reference:$("moveReference").value.trim()||null,
+  p_notes:$("moveNotes").value.trim()||null
+ });
+ if(error){setStatus("moveStatus",error.message);return}
+ $("moveQuantity").value="";$("moveReference").value="";$("moveNotes").value="";
+ setStatus("moveStatus","Transaction saved successfully.");await loadAll();
+}
+function renderHistory(){
+ const q=$("historySearch").value.toLowerCase();
+ const rows=transactions.filter(t=>(t.items?.name||"").toLowerCase().includes(q)||(t.reference||"").toLowerCase().includes(q));
+ $("historyTable").innerHTML=rows.map(t=>`<tr><td>${dateText(t.created_at)}</td><td>${safe(t.items?.name||"—")}</td><td><span class="${t.movement_type==="IN"?"tag":"tag low"}">${t.movement_type}</span></td><td>${number(t.quantity)}</td><td>${safe(t.departments?.name||"—")}</td><td>${safe(t.reference||"—")}</td><td>${safe(t.notes||"—")}</td></tr>`).join("")||'<tr><td colspan="7" class="empty">No transactions found</td></tr>';
+}
+function renderReport(){
+ $("reportTable").innerHTML=balances.filter(x=>x.is_active).map(x=>`<tr><td>${safe(x.item_code)}</td><td>${safe(x.name)}</td><td>${safe(categories.find(c=>c.id===x.category_id)?.name||"—")}</td><td>${safe(x.unit)}</td><td>${number(x.current_stock)}</td><td>${number(x.reorder_level)}</td><td>${Number(x.current_stock)<=Number(x.reorder_level)?'<span class="tag low">Low stock</span>':'<span class="tag">Available</span>'}</td></tr>`).join("")||'<tr><td colspan="7" class="empty">No items yet</td></tr>';
+}
+async function addCategory(){
+ const name=$("categoryName").value.trim();if(!name)return toast("Enter a category name.");
+ const {error}=await db.from("categories").insert({name});
+ if(error)return toast(error.message);
+ $("categoryName").value="";toast("Category added");await loadAll();
+}
+async function addDepartment(){
+ const name=$("departmentName").value.trim();if(!name)return toast("Enter a department name.");
+ const {error}=await db.from("departments").insert({name});
+ if(error)return toast(error.message);
+ $("departmentName").value="";toast("Department added");await loadAll();
+}
+function renderCategories(){$("categoryList").innerHTML=categories.map(c=>`<p>${safe(c.name)}</p>`).join("")||'<p class="muted">No categories yet.</p>'}
+function renderDepartments(){$("departmentList").innerHTML=departments.map(d=>`<p>${safe(d.name)}</p>`).join("")||'<p class="muted">No departments yet.</p>'}
+function exportCSV(){
+ const rows=[["Item Code","Item","Category","Unit","Current Stock","Reorder Level"]];
+ balances.filter(x=>x.is_active).forEach(x=>rows.push([x.item_code,x.name,categories.find(c=>c.id===x.category_id)?.name||"",x.unit,x.current_stock,x.reorder_level]));
+ const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+ const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="millstore-stock-report.csv";a.click();URL.revokeObjectURL(url);
+}
+document.querySelectorAll(".nav").forEach(btn=>btn.addEventListener("click",()=>{
+ document.querySelectorAll(".nav").forEach(b=>b.classList.remove("active"));
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ btn.classList.add("active");$("page-"+btn.dataset.page).classList.add("active");
+}));
+db.auth.getSession().then(({data})=>{if(data.session)startApp(data.session.user)});
+db.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"){ $("app").style.display="none";$("login").style.display="grid"; }});
+</script>
+</body>
+</html>
