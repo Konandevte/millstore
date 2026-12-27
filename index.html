@@ -100,6 +100,13 @@ table{white-space:normal;font-size:11px}
 th,td{padding:7px}
 }
 
+/* Detailed inventory and report usability */
+.inventory-row{cursor:pointer}
+.inventory-row:focus{outline:2px solid var(--cyan);outline-offset:-2px}
+#inventoryDetailsContent .cards{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px}
+#inventoryDetailsContent .card{padding:14px}
+@media(max-width:620px){#inventoryDetailsContent .cards{grid-template-columns:repeat(2,minmax(0,1fr))}#inventoryDetailsContent .card{padding:11px}}
+
 /* Mobile-first usability and readable hierarchy */
 .sp-row{cursor:pointer}
 .sp-row:focus{outline:2px solid var(--cyan);outline-offset:-2px}
@@ -232,9 +239,14 @@ input:focus,select:focus,textarea:focus{outline:2px solid #3cc8e866;outline-offs
 <div class="panel">
 <div class="toolbar"><input id="inventorySearch" type="search" placeholder="Search item…" oninput="renderInventory()"></div>
 <div class="tablewrap">
-<table><thead><tr><th>Item / Part</th><th>Type</th><th>Unit</th><th>Available quantity</th><th>Average purchase cost</th><th>Stock value</th></tr></thead>
+<table><thead><tr><th>Item / Part</th><th>Type</th><th>Unit</th><th>Available quantity</th><th>Average purchase cost</th><th>Stock value</th><th>Details</th></tr></thead>
 <tbody id="inventoryRows"></tbody></table>
 </div>
+</div>
+<div class="panel" id="inventoryDetailsPanel" style="display:none">
+<h3 id="inventoryDetailsTitle">Item Details</h3>
+<p class="hint" id="inventoryDetailsHint"></p>
+<div id="inventoryDetailsContent"></div>
 </div>
 </section>
 
@@ -344,7 +356,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #3cc8e866;outline-offs
 <div class="toolbar"><input id="spSearch" type="search" placeholder="Search part number, name, category..." oninput="renderSpareParts()"></div>
 <div class="tablewrap">
 <table>
-<thead><tr><th>Part Number</th><th>Name</th><th>Category</th><th>Type / Size</th><th>Quantity</th><th>Unit Cost</th><th>Stock Value</th></tr></thead>
+<thead><tr><th>Part Number</th><th>Name</th><th>Category</th><th>Type / Size</th><th>Quantity</th><th>Unit Cost</th><th>Stock Value</th><th>Details</th></tr></thead>
 <tbody id="spRows"></tbody>
 </table>
 </div>
@@ -670,20 +682,46 @@ function searchScore(query, values){
 function renderInventory(){
  const q=$("inventorySearch")?.value||"";
  const normal=balances.filter(b=>b.is_active!==false).map(b=>({
-  key:"normal-"+(b.item_id||b.id),name:b.name||"Unnamed item",code:b.item_code||"",kind:"General Stock",
+  key:"normal-"+(b.item_id||b.id),id:b.item_id||b.id,name:b.name||"Unnamed item",code:b.item_code||"",kind:"General Stock",
   unit:b.unit||"",qty:Number(b.current_stock||0),cost:Number(avgCosts[b.item_id||b.id]||0),
   search:[b.name,b.item_code,b.unit,"general stock"]
  }));
  const sp=spareParts.map(p=>({
-  key:"spare-"+p.id,name:p.name,code:p.part_number,kind:"Spare Part",unit:p.unit||"",
+  key:"spare-"+p.id,id:p.id,name:p.name,code:p.part_number,kind:"Spare Part",unit:p.unit||"",
   qty:Number(p.quantity||0),cost:Number(p.unit_cost||0),
   search:[p.part_number,p.name,p.category,p.part_type,p.specifications,p.unit,"spare part"]
  }));
  const rows=[...normal,...sp].map(x=>({...x,score:searchScore(q,x.search)}))
   .filter(x=>!q||x.score>0).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
  $("inventoryRows").innerHTML=rows.map(x=>
-  '<tr><td><b>'+safe(x.name)+'</b><br><span class="muted small">'+safe(x.code)+'</span></td>'+  '<td>'+safe(x.kind)+'</td><td>'+safe(x.unit)+'</td><td>'+n(x.qty)+'</td>'+  '<td>'+cash(x.cost)+'</td><td>'+cash(x.qty*x.cost)+'</td></tr>'
- ).join("")||'<tr><td colspan="6" class="empty">No matching inventory items or spare parts found.</td></tr>';
+  '<tr class="inventory-row" data-id="'+safe(x.id)+'" data-kind="'+(x.kind==="Spare Part"?"spare":"normal")+'" tabindex="0" role="button">'+
+  '<td><b>'+safe(x.name)+'</b><br><span class="muted small">'+safe(x.code)+'</span></td>'+  '<td>'+safe(x.kind)+'</td><td>'+safe(x.unit)+'</td><td>'+n(x.qty)+'</td>'+  '<td>'+cash(x.cost)+'</td><td>'+cash(x.qty*x.cost)+'</td><td><span class="pill">View details ›</span></td></tr>'
+ ).join("")||'<tr><td colspan="7" class="empty">No matching inventory items or spare parts found.</td></tr>';
+ document.querySelectorAll(".inventory-row").forEach(row=>{
+  const open=()=>showInventoryDetails(row.dataset.id,row.dataset.kind);
+  row.addEventListener("click",open);
+  row.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open();}});
+ });
+}
+
+function showInventoryDetails(id,kind){
+ const panel=$("inventoryDetailsPanel"),content=$("inventoryDetailsContent");
+ const field=(label,value)=>'<div class="card"><div class="muted small">'+safe(label)+'</div><b>'+safe(value||"—")+'</b></div>';
+ panel.style.display="block";
+ if(kind==="spare"){
+  const p=spareParts.find(x=>x.id===id); if(!p)return;
+  $("inventoryDetailsTitle").textContent="Spare Part Details · "+p.name;
+  $("inventoryDetailsHint").textContent="Complete saved information and stock movements.";
+  const moves=sparePartTransactions.filter(t=>t.spare_part_id===id);
+  content.innerHTML='<div class="cards">'+field("Part number",p.part_number)+field("Name",p.name)+field("Category",p.category)+field("Type / Size",p.part_type)+field("Specifications",p.specifications)+field("Description",p.description)+field("Unit",p.unit)+field("Available quantity",n(p.quantity))+field("Current unit cost",cash(p.unit_cost))+field("Stock value",cash(Number(p.quantity)*Number(p.unit_cost)))+'</div><h3>Complete movement details</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Movement</th><th>Quantity</th><th>Unit cost</th><th>Supplier</th><th>Invoice / Reference</th><th>Department</th><th>Person</th><th>Description</th></tr></thead><tbody>'+ (moves.map(t=>'<tr><td>'+dt(t.created_at)+'</td><td>'+safe(t.movement_type)+'</td><td>'+n(t.quantity)+'</td><td>'+cash(t.unit_cost)+'</td><td>'+safe(t.supplier_name||"—")+'</td><td>'+safe(t.reference||"—")+'</td><td>'+safe(t.departments?.name||departments.find(d=>d.id===t.department_id)?.name||"—")+'</td><td>'+safe(t.issued_to||"—")+'</td><td>'+safe(t.notes||"—")+'</td></tr>').join("")||'<tr><td colspan="9" class="empty">No movements recorded.</td></tr>')+'</tbody></table></div>';
+ }else{
+  const item=items.find(x=>x.id===id); if(!item)return;
+  const moves=transactions.filter(t=>t.item_id===id);
+  $("inventoryDetailsTitle").textContent="Inventory Item Details · "+item.name;
+  $("inventoryDetailsHint").textContent="Complete saved item information and its receipts/issues.";
+  content.innerHTML='<div class="cards">'+field("Item name",item.name)+field("Item code",item.item_code)+field("Category",item.category||"—")+field("Unit",item.unit)+field("Description",item.description)+field("Reorder level",item.reorder_level)+field("Active",item.is_active===false?"No":"Yes")+field("Available quantity",n(balances.find(b=>(b.item_id||b.id)===id)?.current_stock||0))+field("Average purchase cost",cash(avgCosts[id]||0))+'</div><h3>Complete transaction details</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Movement</th><th>Quantity</th><th>Unit price</th><th>Supplier</th><th>Invoice / Reference</th><th>Department</th><th>Person</th><th>Description / Notes</th></tr></thead><tbody>'+ (moves.map(t=>'<tr><td>'+dt(t.created_at)+'</td><td>'+safe(t.movement_type)+'</td><td>'+n(t.quantity)+'</td><td>'+cash(t.unit_price)+'</td><td>'+safe(t.supplier_name||"—")+'</td><td>'+safe(t.invoice_number||t.reference||"—")+'</td><td>'+safe(t.departments?.name||departments.find(d=>d.id===t.department_id)?.name||"—")+'</td><td>'+safe(t.issued_to||"—")+'</td><td>'+safe(t.description||t.notes||t.purpose||"—")+'</td></tr>').join("")||'<tr><td colspan="9" class="empty">No transactions recorded.</td></tr>')+'</tbody></table></div>';
+ }
+ panel.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 
 async function addDepartment(){
@@ -703,35 +741,38 @@ function renderDepartments(){
  ).join("")||'<p class="muted">No departments added yet.</p>';
 }
 
-function getDepartmentUsage(list){
- let map={};
- list.filter(t=>t.movement_type==="OUT").forEach(t=>{
-  let dep=t.departments?.name||"Unassigned";
-  let item=t.items?.name||"Item";
-  let id=t.item_id;
-  let cost=avgCosts[id]||0;
-  if(!map[dep])map[dep]={items:{},qty:0,cost:0,issues:0};
-  if(!map[dep].items[item])map[dep].items[item]={qty:0,cost:0};
-  map[dep].items[item].qty+=Number(t.quantity||0);
-  map[dep].items[item].cost+=Number(t.quantity||0)*cost;
-  map[dep].qty+=Number(t.quantity||0);
-  map[dep].cost+=Number(t.quantity||0)*cost;
-  map[dep].issues++;
- });
- return map;
-}
-
 function renderUsage(){
- let groups=getDepartmentUsage(transactions);
+ const groups={};
+ const depName=t=>t.departments?.name||departments.find(d=>d.id===t.department_id)?.name||"Unassigned";
+ const addLine=(department,name,details,qty,unitCost,type,transaction)=>{
+  const dep=department||"Unassigned";
+  if(!groups[dep])groups[dep]={items:{},qty:0,cost:0,issues:0,details:[]};
+  const key=type+"|"+details+"|"+name;
+  if(!groups[dep].items[key])groups[dep].items[key]={name,details,type,qty:0,cost:0};
+  const line=groups[dep].items[key],q=Number(qty||0),c=Number(unitCost||0);
+  line.qty+=q;line.cost+=q*c;groups[dep].qty+=q;groups[dep].cost+=q*c;groups[dep].issues++;
+  groups[dep].details.push({name,details,type,qty:q,cost:c,transaction});
+ };
+ transactions.filter(t=>t.movement_type==="OUT").forEach(t=>{
+  const item=t.items?.name||items.find(i=>i.id===t.item_id)?.name||"Item";
+  addLine(depName(t),item,"General Stock",t.quantity,avgCosts[t.item_id]||0,"General Stock",t);
+ });
+ sparePartTransactions.filter(t=>t.movement_type==="OUT").forEach(t=>{
+  const part=spareParts.find(p=>p.id===t.spare_part_id);
+  const name=part?.name||t.part_name||"Spare Part";
+  const detail=[part?.part_number,part?.category,part?.part_type,part?.specifications].filter(Boolean).join(" · ")||"Spare Part";
+  addLine(depName(t),name,detail,t.quantity,t.unit_cost||part?.unit_cost||0,"Spare Part",t);
+ });
  $("usageContent").innerHTML=Object.keys(groups).length?
-  Object.entries(groups).map(([dep,g])=>
+  Object.entries(groups).sort((a,b)=>a[0].localeCompare(b[0])).map(([dep,g])=>
    '<div class="panel"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">'+
-   '<h3>'+safe(dep)+'</h3><div><b>'+cash(g.cost)+'</b><div class="muted small">Estimated issue cost · '+n(g.qty)+' units</div></div></div>'+
-   '<div class="tablewrap"><table><thead><tr><th>Item</th><th>Quantity</th><th>Average unit cost</th><th>Estimated total</th></tr></thead><tbody>'+
-   Object.entries(g.items).map(([item,v])=>
-    '<tr><td>'+safe(item)+'</td><td>'+n(v.qty)+'</td><td>'+cash(v.qty?v.cost/v.qty:0)+'</td><td>'+cash(v.cost)+'</td></tr>'
-   ).join("")+'</tbody></table></div><p class="hint">'+g.issues+' issue transactions recorded.</p></div>'
-  ).join(""):'<div class="panel empty">No department issues have been recorded yet.</div>';
+   '<h3>'+safe(dep)+'</h3><div><b>'+cash(g.cost)+'</b><div class="muted small">Total issue cost · '+n(g.qty)+' units</div></div></div>'+ 
+   '<div class="tablewrap"><table><thead><tr><th>Item / Part</th><th>Type / Part details</th><th>Quantity</th><th>Average unit cost</th><th>Estimated total</th></tr></thead><tbody>'+ 
+   Object.values(g.items).map(v=>'<tr><td><b>'+safe(v.name)+'</b></td><td>'+safe(v.type+" · "+v.details)+'</td><td>'+n(v.qty)+'</td><td>'+cash(v.qty?v.cost/v.qty:0)+'</td><td><b>'+cash(v.cost)+'</b></td></tr>').join("")+ 
+   '</tbody></table></div><h3 style="margin-top:18px">Detailed issue records</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Item / Part</th><th>Type</th><th>Quantity</th><th>Unit cost</th><th>Person</th><th>Reference</th><th>Description</th></tr></thead><tbody>'+ 
+   g.details.sort((a,b)=>new Date(b.transaction.created_at)-new Date(a.transaction.created_at)).map(v=>{const t=v.transaction;return '<tr><td>'+dt(t.created_at)+'</td><td>'+safe(v.name+' · '+v.details)+'</td><td>'+safe(v.type)+'</td><td>'+n(v.qty)+'</td><td>'+cash(v.cost)+'</td><td>'+safe(t.issued_to||"—")+'</td><td>'+safe(t.reference||t.invoice_number||"—")+'</td><td>'+safe(t.notes||t.description||t.purpose||"—")+'</td></tr>';}).join("")+ 
+   '</tbody></table></div><p class="hint">'+g.issues+' issue transactions recorded, including Spare Parts.</p></div>'
+  ).join(""):'<div class="panel empty">No department issues have been recorded yet. Spare Part Stock Out records will appear here when issued to a department.</div>';
 }
 
 function monthBounds(value){
@@ -741,34 +782,38 @@ function monthBounds(value){
 
 function renderMonthly(){
  if(!$("reportMonth").value)return;
- let range=monthBounds($("reportMonth").value);
- let list=transactions.filter(t=>{
-  let d=new Date(t.created_at);
-  return d>=range.start&&d<range.end;
- });
- let ins=list.filter(t=>t.movement_type==="IN");
- let outs=list.filter(t=>t.movement_type==="OUT");
- let purchase=ins.reduce((s,t)=>s+Number(t.quantity||0)*Number(t.unit_price||0),0);
- let issued=outs.reduce((s,t)=>s+Number(t.quantity||0)*(avgCosts[t.item_id]||0),0);
- let monthLabel=range.start.toLocaleDateString(undefined,{month:"long",year:"numeric"});
-
+ const range=monthBounds($("reportMonth").value);
+ const inRange=t=>{const d=new Date(t.created_at);return d>=range.start&&d<range.end;};
+ const normalList=transactions.filter(inRange),spareList=sparePartTransactions.filter(inRange);
+ const normalIn=normalList.filter(t=>t.movement_type==="IN"),normalOut=normalList.filter(t=>t.movement_type==="OUT");
+ const spareIn=spareList.filter(t=>t.movement_type==="IN"),spareOut=spareList.filter(t=>t.movement_type==="OUT");
+ const purchase=normalIn.reduce((s,t)=>s+Number(t.quantity||0)*Number(t.unit_price||0),0)+spareIn.reduce((s,t)=>s+Number(t.quantity||0)*Number(t.unit_cost||0),0);
+ const receivedQty=normalIn.reduce((s,t)=>s+Number(t.quantity||0),0)+spareIn.reduce((s,t)=>s+Number(t.quantity||0),0);
+ const issuedQty=normalOut.reduce((s,t)=>s+Number(t.quantity||0),0)+spareOut.reduce((s,t)=>s+Number(t.quantity||0),0);
+ const issueCost=normalOut.reduce((s,t)=>s+Number(t.quantity||0)*Number(avgCosts[t.item_id]||0),0)+spareOut.reduce((s,t)=>s+Number(t.quantity||0)*Number(t.unit_cost||0),0);
+ const monthLabel=range.start.toLocaleDateString(undefined,{month:"long",year:"numeric"});
+ const partById=id=>spareParts.find(p=>p.id===id);
+ const department=t=>t.departments?.name||departments.find(d=>d.id===t.department_id)?.name||"Unassigned";
+ const purchaseRows=[
+  ...normalIn.map(t=>({date:t.created_at,kind:"General Stock",invoice:t.invoice_number||t.reference||"—",name:t.items?.name||items.find(i=>i.id===t.item_id)?.name||"Item",supplier:t.supplier_name||"—",qty:t.quantity,unitCost:t.unit_price,total:Number(t.quantity)*Number(t.unit_price),notes:t.description||t.notes||"—"})),
+  ...spareIn.map(t=>{const p=partById(t.spare_part_id);return {date:t.created_at,kind:"Spare Part",invoice:t.reference||"—",name:(p?.part_number||"")+" · "+(p?.name||"Spare Part"),supplier:t.supplier_name||"—",qty:t.quantity,unitCost:t.unit_cost,total:Number(t.quantity)*Number(t.unit_cost),notes:t.notes||"—"};})
+ ].sort((a,b)=>new Date(b.date)-new Date(a.date));
+ const issueRows=[
+  ...normalOut.map(t=>({date:t.created_at,department:department(t),kind:"General Stock",name:t.items?.name||items.find(i=>i.id===t.item_id)?.name||"Item",person:t.issued_to||"—",reference:t.invoice_number||t.reference||"—",qty:t.quantity,unitCost:Number(avgCosts[t.item_id]||0),total:Number(t.quantity)*Number(avgCosts[t.item_id]||0),notes:t.description||t.notes||t.purpose||"—"})),
+  ...spareOut.map(t=>{const p=partById(t.spare_part_id);return {date:t.created_at,department:department(t),kind:"Spare Part",name:(p?.part_number||"")+" · "+(p?.name||"Spare Part"),person:t.issued_to||"—",reference:t.reference||"—",qty:t.quantity,unitCost:Number(t.unit_cost||p?.unit_cost||0),total:Number(t.quantity)*Number(t.unit_cost||p?.unit_cost||0),notes:t.notes||"—"};})
+ ].sort((a,b)=>new Date(b.date)-new Date(a.date));
  $("monthlyReport").innerHTML=
- '<div class="panel"><h2>MILLSTORE · '+safe(monthLabel)+' Report</h2>'+
- '<p class="muted small">Generated '+safe(new Date().toLocaleString())+'</p>'+
- '<div class="cards">'+
- '<div class="card"><div class="muted">Purchase total</div><div class="metric">'+cash(purchase)+'</div></div>'+
- '<div class="card"><div class="muted">Stock received</div><div class="metric">'+n(ins.reduce((s,t)=>s+Number(t.quantity||0),0))+'</div></div>'+
- '<div class="card"><div class="muted">Stock issued</div><div class="metric">'+n(outs.reduce((s,t)=>s+Number(t.quantity||0),0))+'</div></div>'+
- '<div class="card"><div class="muted">Estimated issue cost</div><div class="metric">'+cash(issued)+'</div></div>'+
- '</div></div>'+
- '<div class="panel"><h3>Purchases received</h3><div class="tablewrap"><table>'+
- '<thead><tr><th>Date & Time</th><th>Bill / Invoice</th><th>Item</th><th>Supplier</th><th>Quantity</th><th>Unit price</th><th>Total</th></tr></thead><tbody>'+
- ins.map(t=>'<tr><td>'+dt(t.created_at)+'</td><td>'+safe(t.invoice_number||t.reference||"—")+'</td><td>'+safe(t.items?.name||"")+'</td><td>'+safe(t.supplier_name||"—")+'</td><td>'+n(t.quantity)+'</td><td>'+cash(t.unit_price)+'</td><td>'+cash(Number(t.quantity)*Number(t.unit_price))+'</td></tr>').join("")+
- '</tbody></table></div></div>'+
- '<div class="panel"><h3>Department-wise material issued</h3><div class="tablewrap"><table>'+
- '<thead><tr><th>Department</th><th>Item</th><th>Quantity</th><th>Estimated cost</th></tr></thead><tbody>'+
- outs.map(t=>'<tr><td>'+safe(t.departments?.name||"Unassigned")+'</td><td>'+safe(t.items?.name||"")+'</td><td>'+n(t.quantity)+'</td><td>'+cash(Number(t.quantity)*(avgCosts[t.item_id]||0))+'</td></tr>').join("")+
- '</tbody></table></div><p class="hint">Issue costs are estimates based on weighted average purchase prices.</p></div>';
+ '<div class="panel"><h2>MILLSTORE · '+safe(monthLabel)+' Report</h2><p class="muted small">Generated '+safe(new Date().toLocaleString())+'</p><div class="cards">'+
+ '<div class="card"><div class="muted">Combined purchase total</div><div class="metric">'+cash(purchase)+'</div></div>'+ 
+ '<div class="card"><div class="muted">Combined stock received</div><div class="metric">'+n(receivedQty)+'</div></div>'+ 
+ '<div class="card"><div class="muted">Combined stock issued</div><div class="metric">'+n(issuedQty)+'</div></div>'+ 
+ '<div class="card"><div class="muted">Estimated issue cost</div><div class="metric">'+cash(issueCost)+'</div></div></div></div>'+ 
+ '<div class="panel"><h3>Purchases / Stock In · General Stock + Spare Parts</h3><div class="tablewrap"><table><thead><tr><th>Date & Time</th><th>Type</th><th>Bill / Invoice</th><th>Item / Part</th><th>Supplier</th><th>Quantity</th><th>Unit cost</th><th>Total</th><th>Description</th></tr></thead><tbody>'+ 
+ (purchaseRows.map(t=>'<tr><td>'+dt(t.date)+'</td><td>'+safe(t.kind)+'</td><td>'+safe(t.invoice)+'</td><td>'+safe(t.name)+'</td><td>'+safe(t.supplier)+'</td><td>'+n(t.qty)+'</td><td>'+cash(t.unitCost)+'</td><td>'+cash(t.total)+'</td><td>'+safe(t.notes)+'</td></tr>').join("")||'<tr><td colspan="9" class="empty">No purchases in this month.</td></tr>')+
+ '</tbody></table></div></div>'+ 
+ '<div class="panel"><h3>Department-wise Stock Out · General Stock + Spare Parts</h3><div class="tablewrap"><table><thead><tr><th>Date & Time</th><th>Department</th><th>Type</th><th>Item / Part</th><th>Person</th><th>Reference</th><th>Quantity</th><th>Unit cost</th><th>Total cost</th><th>Description</th></tr></thead><tbody>'+ 
+ (issueRows.map(t=>'<tr><td>'+dt(t.date)+'</td><td>'+safe(t.department)+'</td><td>'+safe(t.kind)+'</td><td>'+safe(t.name)+'</td><td>'+safe(t.person)+'</td><td>'+safe(t.reference)+'</td><td>'+n(t.qty)+'</td><td>'+cash(t.unitCost)+'</td><td>'+cash(t.total)+'</td><td>'+safe(t.notes)+'</td></tr>').join("")||'<tr><td colspan="10" class="empty">No issues in this month.</td></tr>')+
+ '</tbody></table></div><p class="hint">General-stock issue costs use the weighted average of recorded purchases. Spare-part issue costs use the cost saved on each spare-part movement.</p></div>';
 }
 
 $("reportMonth").addEventListener("change",renderMonthly);
@@ -788,18 +833,22 @@ function printUsage(){
 /* SPARE PARTS */
 
 async function loadSpareParts(){
- const [p,t]=await Promise.all([
-  db.from("spare_parts").select("*").order("category").order("part_number"),
-  db.from("spare_part_transactions")
-   .select("*,departments(id,name)")
-   .order("created_at",{ascending:false}).limit(1000)
- ]);
+ const p=await db.from("spare_parts").select("*").order("category").order("part_number");
  if(p.error)throw p.error;
- if(t.error)throw t.error;
+ let allMovements=[],from=0,step=1000;
+ while(true){
+  const t=await db.from("spare_part_transactions").select("*,departments(id,name)")
+   .order("created_at",{ascending:false}).range(from,from+step-1);
+  if(t.error)throw t.error;
+  allMovements=allMovements.concat(t.data||[]);
+  if(!t.data||t.data.length<step)break;
+  from+=step;
+ }
  spareParts=p.data||[];
- sparePartTransactions=t.data||[];
+ sparePartTransactions=allMovements;
  renderSpareParts();
  renderInventory();
+ renderUsage();
 }
 
 function fillSparePartSelectors(){
@@ -823,8 +872,8 @@ function renderSpareParts(){
  fillSparePartSelectors();
  $("spRows").innerHTML=filtered.map(p=>
   '<tr class="sp-row" data-id="'+safe(p.id)+'" tabindex="0" role="button" aria-label="View '+safe(p.name)+' details">'+
-  '<td><b>'+safe(p.part_number)+'</b></td><td>'+safe(p.name)+'</td><td>'+safe(p.category)+'</td>'+  '<td>'+safe(p.part_type||"—")+'</td><td>'+n(p.quantity)+' '+safe(p.unit)+'</td>'+  '<td>'+cash(p.unit_cost)+'</td><td>'+cash(Number(p.quantity)*Number(p.unit_cost))+'</td></tr>'
- ).join("")||'<tr><td colspan="7" class="empty">No matching spare parts found.</td></tr>';
+  '<td><b>'+safe(p.part_number)+'</b></td><td>'+safe(p.name)+'</td><td>'+safe(p.category)+'</td>'+  '<td>'+safe(p.part_type||"—")+'</td><td>'+n(p.quantity)+' '+safe(p.unit)+'</td>'+  '<td>'+cash(p.unit_cost)+'</td><td>'+cash(Number(p.quantity)*Number(p.unit_cost))+'</td><td><span class="pill">View details ›</span></td></tr>'
+ ).join("")||'<tr><td colspan="8" class="empty">No matching spare parts found.</td></tr>';
  document.querySelectorAll(".sp-row").forEach(row=>{
   const open=()=>showSparePartDetails(row.dataset.id);
   row.addEventListener("click",open);
@@ -837,10 +886,24 @@ function showSparePartDetails(id){
  if(!p)return;
  const movements=sparePartTransactions.filter(t=>t.spare_part_id===id);
  const issues=movements.filter(t=>t.movement_type==="OUT");
+ const receipts=movements.filter(t=>t.movement_type==="IN");
  $("spDetailsHint").textContent=p.part_number+" · "+p.name;
+ const field=(label,value)=>'<div class="card"><div class="muted small">'+label+'</div><b>'+safe(value||"—")+'</b></div>';
  $("spDetailsContent").innerHTML=
   '<div class="cards">'+
-  '<div class="card"><div class="muted">Available quantity</div><div class="metric">'+n(p.quantity)+' '+safe(p.unit)+'</div></div>'+  '<div class="card"><div class="muted">Current unit cost</div><div class="metric">'+cash(p.unit_cost)+'</div></div>'+  '<div class="card"><div class="muted">Stock value</div><div class="metric">'+cash(Number(p.quantity)*Number(p.unit_cost))+'</div></div>'+  '<div class="card"><div class="muted">Total issues recorded</div><div class="metric">'+n(issues.reduce((a,t)=>a+Number(t.quantity||0),0))+'</div></div></div>'+  '<p><b>Category:</b> '+safe(p.category)+' &nbsp; <b>Type / Size:</b> '+safe(p.part_type||"—")+'</p>'+  '<p><b>Specifications:</b> '+safe(p.specifications||p.description||"—")+'</p>'+  '<h3>Department issue details</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Department</th><th>Person</th><th>Quantity</th><th>Unit cost</th><th>Reference / Notes</th></tr></thead><tbody>'+  (issues.map(t=>'<tr><td>'+dt(t.created_at)+'</td><td>'+safe(t.departments?.name||"—")+'</td><td>'+safe(t.issued_to||"—")+'</td><td>'+n(t.quantity)+'</td><td>'+cash(t.unit_cost)+'</td><td>'+safe([t.reference,t.notes].filter(Boolean).join(" · ")||"—")+'</td></tr>').join("")||'<tr><td colspan="6" class="empty">No department issues for this part yet.</td></tr>')+  '</tbody></table></div>';
+  '<div class="card"><div class="muted">Available quantity</div><div class="metric">'+n(p.quantity)+' '+safe(p.unit)+'</div></div>'+ 
+  '<div class="card"><div class="muted">Current unit cost</div><div class="metric">'+cash(p.unit_cost)+'</div></div>'+ 
+  '<div class="card"><div class="muted">Stock value</div><div class="metric">'+cash(Number(p.quantity)*Number(p.unit_cost))+'</div></div>'+ 
+  '<div class="card"><div class="muted">Total issued</div><div class="metric">'+n(issues.reduce((a,t)=>a+Number(t.quantity||0),0))+'</div></div></div>'+ 
+  '<h3>Part information</h3><div class="cards">'+
+  field('Part number',p.part_number)+field('Part name',p.name)+field('Category',p.category)+field('Type / Size',p.part_type)+
+  field('Unit',p.unit)+field('Specifications',p.specifications)+field('Description',p.description)+
+  field('Created',p.created_at?dt(p.created_at):'—')+field('Last updated',p.updated_at?dt(p.updated_at):'—')+
+  '</div><h3>Department issue details</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Department</th><th>Person</th><th>Quantity</th><th>Unit cost</th><th>Reference</th><th>Description / Notes</th></tr></thead><tbody>'+ 
+  (issues.map(t=>'<tr><td>'+dt(t.created_at)+'</td><td>'+safe(t.departments?.name||'—')+'</td><td>'+safe(t.issued_to||'—')+'</td><td>'+n(t.quantity)+'</td><td>'+cash(t.unit_cost)+'</td><td>'+safe(t.reference||'—')+'</td><td>'+safe(t.notes||'—')+'</td></tr>').join('')||'<tr><td colspan="7" class="empty">No department issues for this part yet.</td></tr>')+
+  '</tbody></table></div><h3>Stock movement details</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Movement</th><th>Quantity</th><th>Unit cost</th><th>Supplier</th><th>Department</th><th>Person</th><th>Invoice / Reference</th><th>Description / Notes</th></tr></thead><tbody>'+ 
+  (movements.map(t=>'<tr><td>'+dt(t.created_at)+'</td><td><b>'+safe(t.movement_type)+'</b></td><td>'+n(t.quantity)+'</td><td>'+cash(t.unit_cost)+'</td><td>'+safe(t.supplier_name||'—')+'</td><td>'+safe(t.departments?.name||'—')+'</td><td>'+safe(t.issued_to||'—')+'</td><td>'+safe(t.reference||'—')+'</td><td>'+safe(t.notes||'—')+'</td></tr>').join('')||'<tr><td colspan="9" class="empty">No stock movements recorded.</td></tr>')+
+  '</tbody></table></div>';
  $("spDetailsPanel").scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 
